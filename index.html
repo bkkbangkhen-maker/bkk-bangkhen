@@ -101,7 +101,7 @@
                 color: #0f172a !important;
                 font-size: 11pt;
             }
-            header, footer, #view-survey, .no-print, #thankyou-modal, #password-modal, #reset-modal {
+            header, footer, #view-survey, .no-print, #thankyou-modal, #password-modal, #reset-modal, #system-toast {
                 display: none !important;
             }
             #view-dashboard {
@@ -153,9 +153,16 @@
                         </div>
                     </div>
                     <div>
-                        <p class="text-gold-400 text-xs sm:text-sm font-medium tracking-wide font-display">กรมที่ดิน กระทรวงมหาดไทย</p>
-                        <h1 class="text-base sm:text-xl font-bold font-display leading-tight text-white">สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน</h1>
-                        <p class="text-navy-200 text-xs hidden sm:block">ระบบประเมินความพึงพอใจและรับฟังความคิดเห็นของผู้รับบริการ</p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <p class="text-gold-400 text-xs sm:text-sm font-medium tracking-wide font-display">กรมที่ดิน กระทรวงมหาดไทย</p>
+                            <!-- Real-time Connection Status Pill -->
+                            <span id="header-conn-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-navy-950/80 border border-navy-600 text-[11px] font-display text-amber-300">
+                                <span id="header-conn-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                                <span id="header-conn-text">กำลังเชื่อมต่อฐานข้อมูล...</span>
+                            </span>
+                        </div>
+                        <h1 class="text-base sm:text-xl font-bold font-display leading-tight text-white mt-0.5">สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน</h1>
+                        <p class="text-navy-200 text-xs hidden sm:block">ระบบประเมินความพึงพอใจและรับฟังความคิดเห็นของผู้รับบริการ (Real-time Cloud)</p>
                     </div>
                 </div>
 
@@ -167,13 +174,23 @@
                     </button>
                     <button id="tab-dashboard" onclick="requestOfficerAccess()" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all text-navy-100 hover:text-white hover:bg-navy-800/60">
                         <i id="dashboard-lock-icon" data-lucide="lock" class="w-4 h-4 text-gold-400"></i>
-                        <span>สรุปผลประเมิน (สำหรับเจ้าหน้าที่)</span>
-                        <span id="badge-count" class="bg-navy-700 text-gold-400 text-xs px-2 py-0.5 rounded-full font-bold">0</span>
+                        <span>เฉพาะเจ้าหน้าที่</span>
                     </button>
                 </nav>
             </div>
         </div>
     </header>
+
+    <!-- Floating System Notification Toast (Replaces browser alerts) -->
+    <div id="system-toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-navy-900 text-white px-4 py-3.5 rounded-2xl shadow-2xl border-l-4 border-gold-400 flex items-center gap-3 fade-in">
+        <div id="toast-icon-wrap" class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0">
+            <i data-lucide="check-circle" class="w-5 h-5"></i>
+        </div>
+        <div class="text-xs sm:text-sm">
+            <p id="toast-title" class="font-display font-semibold text-gold-300">แจ้งเตือนระบบ</p>
+            <p id="toast-message" class="text-navy-100 mt-0.5">ดำเนินการเรียบร้อยแล้ว</p>
+        </div>
+    </div>
 
     <!-- Main Content Container -->
     <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
@@ -408,13 +425,15 @@
 
                 <!-- Submit Button Area -->
                 <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-                    <button type="button" onclick="resetForm()" class="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 font-display font-medium text-sm transition flex items-center justify-center gap-2">
+                    <button type="button" id="reset-form-btn" onclick="resetForm()" class="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 font-display font-medium text-sm transition flex items-center justify-center gap-2">
                         <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                         ล้างข้อมูลแบบฟอร์ม
                     </button>
-                    <button type="submit" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-700 to-navy-800 hover:from-emerald-500 hover:to-navy-700 text-white font-display font-semibold text-base shadow-lg shadow-emerald-900/25 border border-gold-400/60 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5">
-                        <i data-lucide="send" class="w-5 h-5 text-gold-300"></i>
-                        ส่งแบบสำรวจความพึงพอใจ
+                    <button type="submit" id="submit-survey-btn" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-700 to-navy-800 hover:from-emerald-500 hover:to-navy-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-display font-semibold text-base shadow-lg shadow-emerald-900/25 border border-gold-400/60 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5">
+                        <span id="submit-btn-icon" class="flex items-center justify-center">
+                            <i data-lucide="send" class="w-5 h-5 text-gold-300"></i>
+                        </span>
+                        <span id="submit-btn-text">ส่งแบบสำรวจความพึงพอใจ</span>
                     </button>
                 </div>
             </form>
@@ -434,7 +453,7 @@
                     <div class="text-right text-xs text-slate-600">
                         <p>ช่วงเวลาที่รายงาน: <span id="print-period-label" class="font-semibold text-navy-900">ทั้งหมด</span></p>
                         <p>วันที่พิมพ์รายงาน: <span id="print-timestamp" class="font-semibold text-slate-900">-</span></p>
-                        <p>สถานะข้อมูล: บันทึกผลอัตโนมัติ (Real-time)</p>
+                        <p>สถานะข้อมูล: บันทึกผลอัตโนมัติบนคลาวด์ (Real-time)</p>
                     </div>
                 </div>
             </div>
@@ -447,9 +466,9 @@
                             <span class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-bold font-display flex items-center gap-1">
                                 <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> โหมดเจ้าหน้าที่ (ปลดล็อกแล้ว)
                             </span>
-                            <span id="realtime-indicator" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-navy-50 text-navy-800 border border-navy-200 text-xs font-medium">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                                <span>ซิงค์ข้อมูล Real-time</span>
+                            <span id="realtime-indicator" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-medium">
+                                <span id="dashboard-rt-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                                <span id="dashboard-rt-text">เชื่อมต่อฐานข้อมูล Real-time ออนไลน์</span>
                             </span>
                             <span class="text-xs text-slate-400">อัปเดตล่าสุด: <span id="last-sync-time">-</span></span>
                         </div>
@@ -523,7 +542,7 @@
                         <div>
                             <p class="text-sm font-medium text-slate-500">ผู้ตอบแบบสำรวจทั้งหมด</p>
                             <h3 id="kpi-total" class="text-3xl font-bold font-display text-navy-900 mt-2">0</h3>
-                            <p class="text-xs text-slate-400 mt-1">รายการที่บันทึกในระบบ</p>
+                            <p class="text-xs text-slate-400 mt-1">รายการที่บันทึกในฐานข้อมูล</p>
                         </div>
                         <div class="w-11 h-11 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center">
                             <i data-lucide="users" class="w-6 h-6"></i>
@@ -717,7 +736,7 @@
                 <p class="text-navy-300 mt-0.5">กรมที่ดิน กระทรวงมหาดไทย • มุ่งมั่นบริการ โปร่งใส ทันสมัย ใส่ใจประชาชน</p>
             </div>
             <div class="text-navy-400">
-                <p>ระบบแบบสำรวจความพึงพอใจออนไลน์</p>
+                <p>ระบบแบบสำรวจความพึงพอใจออนไลน์ (Real-time Cloud Sync)</p>
             </div>
         </div>
     </footer>
@@ -767,16 +786,22 @@
                 <i data-lucide="alert-triangle" class="w-6 h-6"></i>
             </div>
             <h3 class="text-lg font-bold font-display text-slate-900">ยืนยันการล้างข้อมูลทั้งหมด?</h3>
-            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 mb-5">ข้อมูลแบบสำรวจที่บันทึกไว้ทั้งหมดจะถูกลบออกอย่างถาวร และรีเซ็ตเป็น 0 รายการ</p>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 mb-5">ข้อมูลแบบสำรวจที่บันทึกไว้ในฐานข้อมูลคลาวด์ทั้งหมดจะถูกลบออกอย่างถาวร และรีเซ็ตเป็น 0 รายการ</p>
             <div class="flex gap-2.5">
-                <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-display font-medium">ยกเลิก</button>
-                <button onclick="executeClearAllData()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-display font-semibold shadow">ยืนยันล้างข้อมูล</button>
+                <button type="button" id="cancel-reset-btn" onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-display font-medium">ยกเลิก</button>
+                <button type="button" id="confirm-reset-btn" onclick="executeClearAllData()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-display font-semibold shadow flex items-center justify-center gap-1.5">
+                    <span id="confirm-reset-text">ยืนยันล้างข้อมูล</span>
+                </button>
             </div>
         </div>
     </div>
 
-    <!-- Application Logic -->
-    <script>
+    <!-- Application Logic with Firebase Firestore Real-time Sync -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
         // 1. Survey Structure Definition (Exact match to official document)
         const SURVEY_SECTIONS = [
             {
@@ -836,27 +861,173 @@
             "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."
         ];
 
-        const STORAGE_KEY = 'bangkhen_land_survey_responses_v2';
         const OFFICER_PASSCODE = '@bangkhen';
+        const COLLECTION_NAME = 'bangkhen_land_survey_responses';
+
+        // Application State
         let isOfficerUnlocked = false;
         let dimensionChartInstance = null;
         let monthlyTrendChartInstance = null;
-        let lastKnownRawData = '';
         let calViewYear = new Date().getFullYear();
         let calViewMonth = new Date().getMonth();
+
+        // Cloud Firestore State
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let appId = 'default-app-id';
+        let cloudResponses = [];
+        let isSubmitting = false;
+        let unsubscribeSnapshot = null;
+
+        // Toast Helper (Replaces alert)
+        let toastTimeout = null;
+        function showToast(title, message, type = 'success') {
+            const toast = document.getElementById('system-toast');
+            const titleEl = document.getElementById('toast-title');
+            const msgEl = document.getElementById('toast-message');
+            const iconWrap = document.getElementById('toast-icon-wrap');
+            if (!toast) return;
+
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+
+            if (type === 'error') {
+                toast.className = 'fixed bottom-5 right-5 z-50 max-w-sm bg-red-950 text-white px-4 py-3.5 rounded-2xl shadow-2xl border-l-4 border-red-400 flex items-center gap-3 fade-in';
+                iconWrap.className = 'w-8 h-8 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center flex-shrink-0';
+                iconWrap.innerHTML = '<i data-lucide="alert-circle" class="w-5 h-5"></i>';
+            } else {
+                toast.className = 'fixed bottom-5 right-5 z-50 max-w-sm bg-navy-900 text-white px-4 py-3.5 rounded-2xl shadow-2xl border-l-4 border-gold-400 flex items-center gap-3 fade-in';
+                iconWrap.className = 'w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0';
+                iconWrap.innerHTML = '<i data-lucide="check-circle" class="w-5 h-5"></i>';
+            }
+
+            toast.classList.remove('hidden');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 4000);
+        }
+
+        // Update Connection Status Indicators
+        function setConnectionStatus(status) {
+            const badge = document.getElementById('header-conn-badge');
+            const dot = document.getElementById('header-conn-dot');
+            const text = document.getElementById('header-conn-text');
+            const dashDot = document.getElementById('dashboard-rt-dot');
+            const dashText = document.getElementById('dashboard-rt-text');
+
+            if (status === 'connected') {
+                if (badge) badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-400/50 text-[11px] font-display text-emerald-300';
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+                if (text) text.textContent = 'เชื่อมต่อฐานข้อมูล Real-time ออนไลน์';
+                if (dashDot) dashDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping';
+                if (dashText) dashText.textContent = 'เชื่อมต่อฐานข้อมูล Real-time ออนไลน์';
+            } else if (status === 'error') {
+                if (badge) badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-950/90 border border-red-400/50 text-[11px] font-display text-red-300';
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-red-400';
+                if (text) text.textContent = 'การเชื่อมต่อขัดข้อง';
+                if (dashDot) dashDot.className = 'w-2 h-2 rounded-full bg-red-500';
+                if (dashText) dashText.textContent = 'ไม่สามารถเชื่อมต่อฐานข้อมูลได้';
+            }
+        }
+
+        // Initialize Firebase Cloud & Real-time Listener
+        async function initCloudDatabase() {
+            try {
+                appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+                if (!firebaseConfig) {
+                    setConnectionStatus('error');
+                    showToast('ไม่พบการตั้งค่าฐานข้อมูล', 'กรุณาตรวจสอบการเชื่อมต่อคลาวด์', 'error');
+                    return;
+                }
+
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // Authenticate BEFORE attaching Firestore listeners
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (user && !unsubscribeSnapshot) {
+                        attachRealtimeSurveyListener();
+                    }
+                });
+            } catch (err) {
+                console.error('Cloud initialization error:', err);
+                setConnectionStatus('error');
+                showToast('เชื่อมต่อฐานข้อมูลไม่สำเร็จ', err.message || 'กรุณารีเฟรชหน้าเว็บอีกครั้ง', 'error');
+            }
+        }
+
+        function getSurveyCollectionRef() {
+            return collection(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME);
+        }
+
+        function attachRealtimeSurveyListener() {
+            if (!db || !currentUser) return;
+            const colRef = getSurveyCollectionRef();
+
+            unsubscribeSnapshot = onSnapshot(
+                colRef,
+                (snapshot) => {
+                    const records = [];
+                    snapshot.forEach((docSnap) => {
+                        records.push({
+                            docId: docSnap.id,
+                            ...docSnap.data()
+                        });
+                    });
+
+                    // Sort ascending by createdAtMs / id in memory (no complex Firestore orderBy)
+                    records.sort((a, b) => (a.createdAtMs || a.id || 0) - (b.createdAtMs || b.id || 0));
+
+                    const previousCount = cloudResponses.length;
+                    cloudResponses = records;
+
+                    setConnectionStatus('connected');
+
+                    if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
+                        updateDashboard();
+                        if (records.length > previousCount && previousCount > 0) {
+                            showToast('มีข้อมูลประเมินใหม่เข้ามา', `อัปเดตผลรวมเป็น ${records.length.toLocaleString()} รายการแล้ว`);
+                        }
+                    }
+                },
+                (error) => {
+                    console.error('Firestore onSnapshot error:', error);
+                    setConnectionStatus('error');
+                    showToast('เกิดข้อผิดพลาดในการซิงค์ข้อมูล', 'กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต', 'error');
+                }
+            );
+        }
 
         // 2. Initialize Application on Page Load
         document.addEventListener('DOMContentLoaded', () => {
             initDatePicker();
             initPeriodFilterSelectors();
             renderSurveyQuestions();
-            updateBadgeCount();
-            setupRealtimeSync();
             setupCalendarOutsideClick();
+            initCloudDatabase();
             if (typeof lucide !== 'undefined') {
                 lucide.createIcons();
             }
         });
+
+        // Helper to return current cloud responses
+        function getResponses() {
+            return Array.isArray(cloudResponses) ? cloudResponses : [];
+        }
 
         // Initialize Custom Thai Calendar Date Picker to today
         function initDatePicker() {
@@ -1107,7 +1278,7 @@
                     const rowBg = qIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70';
                     const otherInputHtml = q.isOther ? `
                         <div class="mt-2.5 max-w-md">
-                            <input type="text" id="other_text_${q.id}" name="other_text_${q.id}" placeholder="โปรดระบุรายละเอียดเพิ่มเติม (ถ้ามี)..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-navy-800 focus:ring-2 focus:ring-navy-800/20 outline-none">
+                            <input type="text" id="other_text_${q.id}" name="other_text_${q.id}" oninput="onOtherTextInput(${q.id})" placeholder="โปรดระบุรายละเอียดเพิ่มเติม (ถ้ามี)..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-navy-800 focus:ring-2 focus:ring-navy-800/20 outline-none">
                         </div>
                     ` : '';
 
@@ -1121,6 +1292,10 @@
                         </label>
                     `).join('');
 
+                    const ratingContainerClass = q.isOther
+                        ? 'lg:w-1/2 hidden fade-in'
+                        : 'lg:w-1/2 grid grid-cols-5 gap-1.5 sm:gap-2';
+
                     questionsHtml += `
                         <div id="question-row-${q.id}" class="${rowBg} p-4 sm:p-5 border-b border-slate-200/80 last:border-b-0 transition-colors">
                             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -1130,7 +1305,7 @@
                                     </p>
                                     ${otherInputHtml}
                                 </div>
-                                <div class="lg:w-1/2 grid grid-cols-5 gap-1.5 sm:gap-2">
+                                <div id="rating-group-${q.id}" class="${ratingContainerClass}">
                                     ${radiosHtml}
                                 </div>
                             </div>
@@ -1149,27 +1324,24 @@
             });
         }
 
-        // 4. LocalStorage Helpers & Real-time Sync
-        function getResponses() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                return raw ? JSON.parse(raw) : [];
-            } catch (e) {
-                return [];
+        // Toggle visibility of satisfaction rating buttons for "Other" questions (5, 10, 15, 18)
+        function onOtherTextInput(qId) {
+            hideValidationAlert();
+            const txtEl = document.getElementById(`other_text_${qId}`);
+            const ratingGroup = document.getElementById(`rating-group-${qId}`);
+            if (!txtEl || !ratingGroup) return;
+
+            const hasText = txtEl.value.trim().length > 0;
+            if (hasText) {
+                ratingGroup.classList.remove('hidden');
+                ratingGroup.classList.add('grid', 'grid-cols-5', 'gap-1.5', 'sm:gap-2');
+            } else {
+                ratingGroup.classList.add('hidden');
+                ratingGroup.classList.remove('grid', 'grid-cols-5', 'gap-1.5', 'sm:gap-2');
+                // Clear any previously selected radio score when the text is cleared
+                const radios = document.querySelectorAll(`input[name="q_${qId}"]`);
+                radios.forEach(r => { r.checked = false; });
             }
-        }
-
-        function saveResponses(list) {
-            const raw = JSON.stringify(list);
-            localStorage.setItem(STORAGE_KEY, raw);
-            lastKnownRawData = raw;
-            updateBadgeCount();
-        }
-
-        function updateBadgeCount() {
-            const count = getResponses().length;
-            const badge = document.getElementById('badge-count');
-            if (badge) badge.textContent = count.toLocaleString();
         }
 
         function getFormattedThaiDateTime() {
@@ -1181,33 +1353,6 @@
             const mm = String(now.getMinutes()).padStart(2, '0');
             const ss = String(now.getSeconds()).padStart(2, '0');
             return `${d} ${m} ${y} เวลา ${hh}:${mm}:${ss} น.`;
-        }
-
-        function setupRealtimeSync() {
-            lastKnownRawData = localStorage.getItem(STORAGE_KEY) || '[]';
-
-            // Listen to cross-tab storage changes (e.g., Kiosk tab submits survey -> Officer tab updates immediately)
-            window.addEventListener('storage', (e) => {
-                if (e.key === STORAGE_KEY) {
-                    lastKnownRawData = e.newValue || '[]';
-                    updateBadgeCount();
-                    if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
-                        updateDashboard();
-                    }
-                }
-            });
-
-            // Periodic check for same-window updates
-            setInterval(() => {
-                const currentRaw = localStorage.getItem(STORAGE_KEY) || '[]';
-                if (currentRaw !== lastKnownRawData) {
-                    lastKnownRawData = currentRaw;
-                    updateBadgeCount();
-                    if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
-                        updateDashboard();
-                    }
-                }
-            }, 2500);
         }
 
         // 5. Navigation & Officer Access Control
@@ -1281,32 +1426,62 @@
             switchTab('survey');
         }
 
-        // 6. Form Submission & Validation
+        // 6. Form Submission & Validation (Saves directly to Firestore)
         function hideValidationAlert() {
             document.getElementById('validation-alert').classList.add('hidden');
         }
 
-        function handleFormSubmit(e) {
+        function setSubmitLoading(loading) {
+            isSubmitting = loading;
+            const btn = document.getElementById('submit-survey-btn');
+            const iconSpan = document.getElementById('submit-btn-icon');
+            const textSpan = document.getElementById('submit-btn-text');
+
+            if (!btn) return;
+            btn.disabled = loading;
+
+            if (loading) {
+                iconSpan.innerHTML = `<svg class="animate-spin h-5 w-5 text-gold-300" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>`;
+                textSpan.textContent = 'กำลังบันทึกข้อมูลขึ้นระบบคลาวด์...';
+            } else {
+                iconSpan.innerHTML = `<i data-lucide="send" class="w-5 h-5 text-gold-300"></i>`;
+                textSpan.textContent = 'ส่งแบบสำรวจความพึงพอใจ';
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+        }
+
+        async function handleFormSubmit(e) {
             e.preventDefault();
+            if (isSubmitting) return;
             hideValidationAlert();
 
             const scores = {};
             const otherTexts = {};
             let missingQuestionId = null;
+            let missingReason = '';
 
             SURVEY_SECTIONS.forEach(sec => {
                 sec.questions.forEach(q => {
                     const checked = document.querySelector(`input[name="q_${q.id}"]:checked`);
-                    if (checked) {
-                        scores[q.id] = parseInt(checked.value, 10);
-                    } else if (!q.isOther && missingQuestionId === null) {
-                        missingQuestionId = q.id;
-                    }
 
                     if (q.isOther) {
                         const txtEl = document.getElementById(`other_text_${q.id}`);
-                        if (txtEl && txtEl.value.trim()) {
-                            otherTexts[q.id] = txtEl.value.trim();
+                        const trimmedTxt = txtEl ? txtEl.value.trim() : '';
+                        if (trimmedTxt.length > 0) {
+                            otherTexts[q.id] = trimmedTxt;
+                            if (checked) {
+                                scores[q.id] = parseInt(checked.value, 10);
+                            } else if (missingQuestionId === null) {
+                                missingQuestionId = q.id;
+                                missingReason = `กรุณาเลือกระดับความพึงพอใจในข้อที่ ${q.id} (เนื่องจากท่านได้ระบุรายละเอียดเพิ่มเติมไว้)`;
+                            }
+                        }
+                    } else {
+                        if (checked) {
+                            scores[q.id] = parseInt(checked.value, 10);
+                        } else if (missingQuestionId === null) {
+                            missingQuestionId = q.id;
+                            missingReason = `กรุณาเลือกระดับความพึงพอใจในข้อที่ ${q.id} ก่อนส่งแบบสำรวจ`;
                         }
                     }
                 });
@@ -1315,7 +1490,7 @@
             if (missingQuestionId !== null) {
                 const alertBox = document.getElementById('validation-alert');
                 const msgBox = document.getElementById('validation-message');
-                msgBox.textContent = `กรุณาเลือกระดับความพึงพอใจในข้อที่ ${missingQuestionId} ก่อนส่งแบบสำรวจ`;
+                msgBox.textContent = missingReason;
                 alertBox.classList.remove('hidden');
                 const targetRow = document.getElementById(`question-row-${missingQuestionId}`);
                 if (targetRow) {
@@ -1326,42 +1501,57 @@
                 return;
             }
 
-            const { day: visitDay, month: visitMonth, year: visitYear } = getParsedPickerDate();
-            const freqEl = document.querySelector('input[name="visitFrequency"]:checked');
-            const visitFrequency = freqEl ? freqEl.value : 'ครั้งแรก';
-            const serviceTopic = document.getElementById('serviceTopic').value.trim();
-            const serviceChannel = document.getElementById('serviceChannel').value.trim();
-            const suggestions = document.getElementById('suggestions').value.trim();
+            if (!db || !currentUser) {
+                showToast('กำลังเชื่อมต่อฐานข้อมูล', 'กรุณารอสักครู่แล้วกดส่งใหม่อีกครั้ง', 'error');
+                return;
+            }
 
-            const newRecord = {
-                id: Date.now(),
-                timestamp: new Date().toISOString(),
-                visitDay,
-                visitMonth,
-                visitYear,
-                dateStr: `${visitDay} ${visitMonth} ${visitYear}`,
-                visitFrequency,
-                serviceTopic,
-                serviceChannel,
-                scores,
-                otherTexts,
-                suggestions
-            };
+            setSubmitLoading(true);
 
-            const existing = getResponses();
-            existing.push(newRecord);
-            saveResponses(existing);
+            try {
+                const { day: visitDay, month: visitMonth, year: visitYear } = getParsedPickerDate();
+                const freqEl = document.querySelector('input[name="visitFrequency"]:checked');
+                const visitFrequency = freqEl ? freqEl.value : 'ครั้งแรก';
+                const serviceTopic = document.getElementById('serviceTopic').value.trim();
+                const serviceChannel = document.getElementById('serviceChannel').value.trim();
+                const suggestions = document.getElementById('suggestions').value.trim();
 
-            const modal = document.getElementById('thankyou-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            resetForm();
+                const nowMs = Date.now();
+                const newRecord = {
+                    id: nowMs,
+                    createdAtMs: nowMs,
+                    timestamp: new Date(nowMs).toISOString(),
+                    visitDay,
+                    visitMonth,
+                    visitYear,
+                    dateStr: `${visitDay} ${visitMonth} ${visitYear}`,
+                    visitFrequency,
+                    serviceTopic,
+                    serviceChannel,
+                    scores,
+                    otherTexts,
+                    suggestions,
+                    submittedByUid: currentUser.uid
+                };
+
+                await addDoc(getSurveyCollectionRef(), newRecord);
+
+                const modal = document.getElementById('thankyou-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                resetForm();
+            } catch (err) {
+                console.error('Error submitting survey to Firestore:', err);
+                showToast('เกิดข้อผิดพลาดในการบันทึก', 'ไม่สามารถส่งข้อมูลได้ กรุณาลองใหม่อีกครั้ง', 'error');
+            } finally {
+                setSubmitLoading(false);
+            }
         }
 
         function resetForm() {
             document.getElementById('surveyForm').reset();
             hideValidationAlert();
-            // Reset calendar picker back to today
+            [5, 10, 15, 18].forEach(qId => onOtherTextInput(qId));
             initDatePicker();
         }
 
@@ -1384,10 +1574,38 @@
             modal.classList.remove('flex');
         }
 
-        function executeClearAllData() {
-            saveResponses([]);
-            closeResetModal();
-            updateDashboard();
+        async function executeClearAllData() {
+            if (!db || !currentUser) return;
+            const confirmBtn = document.getElementById('confirm-reset-btn');
+            const confirmText = document.getElementById('confirm-reset-text');
+            if (confirmBtn) confirmBtn.disabled = true;
+            if (confirmText) confirmText.textContent = 'กำลังลบข้อมูล...';
+
+            try {
+                const recordsToDelete = [...cloudResponses];
+                // Delete in chunks of 400 using writeBatch
+                const chunkSize = 400;
+                for (let i = 0; i < recordsToDelete.length; i += chunkSize) {
+                    const chunk = recordsToDelete.slice(i, i + chunkSize);
+                    const batch = writeBatch(db);
+                    chunk.forEach((rec) => {
+                        if (rec.docId) {
+                            const docRef = doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, rec.docId);
+                            batch.delete(docRef);
+                        }
+                    });
+                    await batch.commit();
+                }
+
+                closeResetModal();
+                showToast('ล้างข้อมูลเรียบร้อยแล้ว', 'ลบรายการแบบสำรวจทั้งหมดออกจากฐานข้อมูลเรียลไทม์แล้ว');
+            } catch (err) {
+                console.error('Error clearing Firestore data:', err);
+                showToast('เกิดข้อผิดพลาดในการลบข้อมูล', 'กรุณาลองใหม่อีกครั้ง', 'error');
+            } finally {
+                if (confirmBtn) confirmBtn.disabled = false;
+                if (confirmText) confirmText.textContent = 'ยืนยันล้างข้อมูล';
+            }
         }
 
         function printMeetingReport() {
@@ -1540,7 +1758,6 @@
             tbody.innerHTML = '';
 
             SURVEY_SECTIONS.forEach(sec => {
-                // Section subheader row
                 const secRow = document.createElement('tr');
                 secRow.className = 'bg-emerald-50/80 font-display font-bold text-navy-900';
                 secRow.innerHTML = `<td colspan="6" class="py-2.5 px-4 text-xs sm:text-sm">${sec.title}</td>`;
@@ -1888,7 +2105,7 @@
             });
         }
 
-        // 7. Export Native Excel Workbook (.xlsx) for Official Meeting Report
+        // 8. Export Native Excel Workbook (.xlsx) for Official Meeting Report
         function exportToExcel() {
             const { filtered: responses, periodLabel, selectedMonth, selectedYear } = getFilteredResponses();
             if (typeof XLSX === 'undefined') {
@@ -1978,7 +2195,7 @@
                 { wch: 18 }
             ];
 
-            // --- SHEET 1.5: Yearly 12-Month Breakdown ---
+            // --- SHEET 2: Yearly 12-Month Breakdown ---
             const { yearTitle, monthlyStats } = getYearlyMonthlyStats();
             const yearlySheetData = [
                 [`สรุปผลการประเมินความพึงพอใจแยกรายเดือนตลอดทั้งปี (${yearTitle})`],
@@ -2008,7 +2225,7 @@
                 { wch: 18 }
             ];
 
-            // --- SHEET 2: Suggestions & Other Specified Details ---
+            // --- SHEET 3: Suggestions & Other Specified Details ---
             const feedbackSheetData = [
                 ['ข้อเสนอแนะและรายละเอียดเพิ่มเติมจากผู้รับบริการ'],
                 [`สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน (${periodLabel})`],
@@ -2065,7 +2282,7 @@
                 { wch: 55 }
             ];
 
-            // --- SHEET 3: Raw Individual Responses ---
+            // --- SHEET 4: Raw Individual Responses ---
             const rawHeaders = [
                 'ลำดับ',
                 'วันที่ติดต่อ',
@@ -2116,7 +2333,6 @@
                 { wch: 40 }
             ];
 
-            // Assemble Workbook and Trigger Download
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, wsSummary, 'สรุปผลเข้าที่ประชุม');
             XLSX.utils.book_append_sheet(wb, wsYearly, 'สรุปรายเดือนประจำปี');
@@ -2132,7 +2348,10 @@
         // Export Data to CSV (with UTF-8 BOM for Thai Excel compatibility)
         function exportToCSV() {
             const { filtered: responses, selectedMonth, selectedYear } = getFilteredResponses();
-            if (responses.length === 0) return;
+            if (responses.length === 0) {
+                showToast('ไม่มีข้อมูลสำหรับส่งออก', 'ยังไม่มีรายการแบบสำรวจในช่วงเวลาที่เลือก', 'error');
+                return;
+            }
 
             const headers = [
                 'ลำดับ',
@@ -2170,7 +2389,6 @@
                 ].map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',');
             });
 
-            // Add UTF-8 BOM (\uFEFF) so Microsoft Excel displays Thai characters properly
             const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
@@ -2186,6 +2404,35 @@
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
         }
+
+        // Expose functions to global window scope for inline HTML event handlers
+        window.switchTab = switchTab;
+        window.requestOfficerAccess = requestOfficerAccess;
+        window.closePasswordModal = closePasswordModal;
+        window.verifyOfficerPassword = verifyOfficerPassword;
+        window.lockOfficerMode = lockOfficerMode;
+        window.toggleThaiCalendar = toggleThaiCalendar;
+        window.closeThaiCalendar = closeThaiCalendar;
+        window.selectTodayInCalendar = selectTodayInCalendar;
+        window.changeCalendarMonth = changeCalendarMonth;
+        window.onCalendarHeaderChange = onCalendarHeaderChange;
+        window.onPickCalendarDay = onPickCalendarDay;
+        window.setTopic = setTopic;
+        window.onOtherTextInput = onOtherTextInput;
+        window.hideValidationAlert = hideValidationAlert;
+        window.handleFormSubmit = handleFormSubmit;
+        window.resetForm = resetForm;
+        window.closeModal = closeModal;
+        window.confirmResetAllData = confirmResetAllData;
+        window.closeResetModal = closeResetModal;
+        window.executeClearAllData = executeClearAllData;
+        window.printMeetingReport = printMeetingReport;
+        window.updateDashboard = updateDashboard;
+        window.selectCurrentMonthFilter = selectCurrentMonthFilter;
+        window.selectCurrentYearFilter = selectCurrentYearFilter;
+        window.resetPeriodFilter = resetPeriodFilter;
+        window.exportToExcel = exportToExcel;
+        window.exportToCSV = exportToCSV;
     </script>
 </body>
 </html>
