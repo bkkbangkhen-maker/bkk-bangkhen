@@ -16,7 +16,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- SheetJS (XLSX) for Native Excel (.xlsx) Export -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-    
+
     <script>
         tailwind.config = {
             theme: {
@@ -61,7 +61,7 @@
             background-color: #065f46;
             color: #ffffff;
             border-color: #eab308;
-            transform: scale(1.05);
+            transform: scale(1.04);
             box-shadow: 0 4px 10px rgba(6, 95, 70, 0.25);
         }
         .rating-radio:checked + .rating-label .rating-score {
@@ -101,7 +101,7 @@
                 color: #0f172a !important;
                 font-size: 11pt;
             }
-            header, footer, #view-survey, .no-print, #thankyou-modal, #password-modal, #reset-modal, #system-toast {
+            header, footer, #view-survey, .no-print, #thankyou-modal, #password-modal, #reset-modal {
                 display: none !important;
             }
             #view-dashboard {
@@ -153,47 +153,26 @@
                         </div>
                     </div>
                     <div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <p class="text-gold-400 text-xs sm:text-sm font-medium tracking-wide font-display">กรมที่ดิน กระทรวงมหาดไทย</p>
-                            <!-- Real-time Connection Status Pill -->
-                            <button type="button" id="header-conn-badge" onclick="openCloudConfigModal()" title="คลิกเพื่อตั้งค่าการเชื่อมต่อฐานข้อมูล" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-navy-950/80 hover:bg-navy-900 border border-navy-600 text-[11px] font-display text-amber-300 transition cursor-pointer">
-                                <span id="header-conn-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                                <span id="header-conn-text">กำลังเชื่อมต่อฐานข้อมูล...</span>
-                            </button>
-                        </div>
-                        <h1 class="text-base sm:text-xl font-bold font-display leading-tight text-white mt-0.5">สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน</h1>
+                        <p class="text-gold-400 text-xs sm:text-sm font-medium tracking-wide font-display">กรมที่ดิน กระทรวงมหาดไทย</p>
+                        <h1 class="text-base sm:text-xl font-bold font-display leading-tight text-white">สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน</h1>
                         <p class="text-navy-200 text-xs hidden sm:block">ระบบประเมินความพึงพอใจและรับฟังความคิดเห็นของผู้รับบริการ</p>
-                    </div>
-                        <h1 class="text-base sm:text-xl font-bold font-display leading-tight text-white mt-0.5">สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน</h1>
-                        <p class="text-navy-200 text-xs hidden sm:block">ระบบประเมินความพึงพอใจและรับฟังความคิดเห็นของผู้รับบริการ (Real-time Cloud)</p>
                     </div>
                 </div>
 
-                <!-- Navigation Switcher Tabs -->
+                <!-- Navigation Switcher Tabs (Officer button displays lock icon + "เจ้าหน้าที่" only, no respondent count) -->
                 <nav class="flex bg-navy-950/60 p-1 rounded-xl border border-navy-700/80 self-start md:self-auto w-full md:w-auto">
-                    <button id="tab-survey" onclick="switchTab('survey')" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all bg-gold-500 text-navy-950 shadow">
+                    <button id="tab-survey" type="button" onclick="switchTab('survey')" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all bg-gold-500 text-navy-950 shadow">
                         <i data-lucide="clipboard-edit" class="w-4 h-4"></i>
                         <span>ทำแบบสำรวจ</span>
                     </button>
-                    <button id="tab-dashboard" onclick="requestOfficerAccess()" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all text-navy-100 hover:text-white hover:bg-navy-800/60">
+                    <button id="tab-dashboard" type="button" onclick="requestOfficerAccess()" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all text-navy-100 hover:text-white hover:bg-navy-800/60">
                         <i id="dashboard-lock-icon" data-lucide="lock" class="w-4 h-4 text-gold-400"></i>
-                        <span>เฉพาะเจ้าหน้าที่</span>
+                        <span>เจ้าหน้าที่</span>
                     </button>
                 </nav>
             </div>
         </div>
     </header>
-
-    <!-- Floating System Notification Toast (Replaces browser alerts) -->
-    <div id="system-toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-navy-900 text-white px-4 py-3.5 rounded-2xl shadow-2xl border-l-4 border-gold-400 flex items-center gap-3 fade-in">
-        <div id="toast-icon-wrap" class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0">
-            <i data-lucide="check-circle" class="w-5 h-5"></i>
-        </div>
-        <div class="text-xs sm:text-sm">
-            <p id="toast-title" class="font-display font-semibold text-gold-300">แจ้งเตือนระบบ</p>
-            <p id="toast-message" class="text-navy-100 mt-0.5">ดำเนินการเรียบร้อยแล้ว</p>
-        </div>
-    </div>
 
     <!-- Main Content Container -->
     <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
@@ -218,7 +197,7 @@
             </div>
 
             <form id="surveyForm" onsubmit="handleFormSubmit(event)" class="space-y-6">
-                
+
                 <!-- PART 1: Service User Information -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
                     <div class="flex items-center gap-3 pb-4 mb-5 border-b border-slate-200">
@@ -227,7 +206,7 @@
                     </div>
 
                     <div class="space-y-6">
-                        <!-- Date of Visit (Beautiful Interactive Thai Buddhist Calendar) -->
+                        <!-- Date of Visit (Interactive Thai Buddhist Calendar) -->
                         <div class="bg-gradient-to-r from-emerald-50/80 via-white to-gold-50/40 p-4 sm:p-5 rounded-2xl border border-emerald-200/80 shadow-sm relative">
                             <label class="block text-sm sm:text-base font-semibold text-navy-900 mb-3 flex items-center gap-2">
                                 <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
@@ -239,7 +218,6 @@
                             <input type="hidden" id="visitDatePicker" name="visitDatePicker" required>
 
                             <div class="flex flex-col sm:flex-row sm:items-center gap-3 max-w-xl relative">
-                                <!-- Interactive Calendar Trigger Button -->
                                 <button type="button" id="calendar-trigger-btn" onclick="toggleThaiCalendar()" class="w-full sm:w-auto min-w-[270px] flex items-center justify-between gap-3 bg-white hover:bg-emerald-50/60 border-2 border-emerald-600/40 hover:border-emerald-700 rounded-xl px-4 py-3 text-left shadow-sm transition-all group focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
                                     <div class="flex items-center gap-3">
                                         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-navy-800 to-navy-900 text-gold-400 flex flex-col items-center justify-center shadow-sm flex-shrink-0 border border-gold-400/40">
@@ -254,15 +232,12 @@
                                     <i data-lucide="chevron-down" id="cal-chevron" class="w-5 h-5 text-emerald-700 transition-transform duration-200"></i>
                                 </button>
 
-                                <!-- Quick Today Shortcut Button -->
                                 <button type="button" onclick="selectTodayInCalendar()" class="w-fit inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-display font-medium shadow-sm transition">
                                     <i data-lucide="calendar-check" class="w-4 h-4 text-gold-300"></i>
                                     <span>เลือกวันนี้</span>
                                 </button>
 
-                                <!-- Custom Thai Calendar Popover -->
                                 <div id="thai-calendar-popover" class="hidden absolute left-0 top-full mt-2 z-30 w-80 sm:w-[340px] bg-white rounded-2xl shadow-2xl border border-emerald-200 overflow-hidden fade-in">
-                                    <!-- Calendar Header -->
                                     <div class="bg-gradient-to-r from-navy-900 via-navy-800 to-navy-900 text-white px-4 py-3.5 border-b-2 border-gold-500 flex items-center justify-between">
                                         <button type="button" onclick="changeCalendarMonth(-1)" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-gold-300 transition" title="เดือนก่อนหน้า">
                                             <i data-lucide="chevron-left" class="w-5 h-5"></i>
@@ -276,7 +251,6 @@
                                         </button>
                                     </div>
 
-                                    <!-- Weekday Names Header -->
                                     <div class="grid grid-cols-7 bg-emerald-50/90 border-b border-emerald-100 py-2 px-2 text-center text-xs font-display font-bold">
                                         <span class="text-red-600">อา.</span>
                                         <span class="text-slate-700">จ.</span>
@@ -287,12 +261,8 @@
                                         <span class="text-emerald-800">ส.</span>
                                     </div>
 
-                                    <!-- Calendar Days Grid -->
-                                    <div id="thai-calendar-grid" class="grid grid-cols-7 gap-1 p-2.5 bg-white text-center text-sm">
-                                        <!-- Days rendered dynamically -->
-                                    </div>
+                                    <div id="thai-calendar-grid" class="grid grid-cols-7 gap-1 p-2.5 bg-white text-center text-sm"></div>
 
-                                    <!-- Calendar Footer -->
                                     <div class="bg-slate-50 px-4 py-2.5 border-t border-slate-200 flex items-center justify-between text-xs">
                                         <button type="button" onclick="selectTodayInCalendar()" class="text-emerald-700 hover:text-emerald-900 font-display font-semibold flex items-center gap-1">
                                             <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
@@ -313,7 +283,7 @@
                             </label>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
                                 <label class="cursor-pointer relative">
-                                    <input type="radio" name="visitFrequency" value="ครั้งแรก" required class="peer sr-only">
+                                    <input type="radio" name="visitFrequency" value="ครั้งแรก" required class="peer sr-only" onchange="syncFreqDots()">
                                     <div class="p-3.5 rounded-xl border-2 border-slate-200 bg-white peer-checked:border-navy-800 peer-checked:bg-navy-50/70 hover:border-navy-300 transition-all flex items-center gap-3">
                                         <div class="w-5 h-5 rounded-full border-2 border-slate-400 peer-checked:border-navy-800 flex items-center justify-center">
                                             <div class="w-2.5 h-2.5 rounded-full bg-navy-800 opacity-0 transition-opacity check-dot"></div>
@@ -322,7 +292,7 @@
                                     </div>
                                 </label>
                                 <label class="cursor-pointer relative">
-                                    <input type="radio" name="visitFrequency" value="มากกว่า 1 ครั้ง" required class="peer sr-only">
+                                    <input type="radio" name="visitFrequency" value="มากกว่า 1 ครั้ง" required class="peer sr-only" onchange="syncFreqDots()">
                                     <div class="p-3.5 rounded-xl border-2 border-slate-200 bg-white peer-checked:border-navy-800 peer-checked:bg-navy-50/70 hover:border-navy-300 transition-all flex items-center gap-3">
                                         <div class="w-5 h-5 rounded-full border-2 border-slate-400 peer-checked:border-navy-800 flex items-center justify-center">
                                             <div class="w-2.5 h-2.5 rounded-full bg-navy-800 opacity-0 transition-opacity check-dot"></div>
@@ -340,7 +310,6 @@
                                     2. ท่านมาใช้บริการของสำนักงานที่ดินในเรื่อง <span class="text-red-500">*</span>
                                 </label>
                                 <input type="text" id="serviceTopic" name="serviceTopic" required placeholder="ระบุเรื่องที่มาติดต่อ หรือเลือกจากรายการด้านล่าง..." class="w-full rounded-xl border-slate-300 border px-4 py-3 text-sm sm:text-base text-slate-800 focus:border-navy-800 focus:ring-2 focus:ring-navy-800/20 outline-none transition">
-                                <!-- Quick Chips -->
                                 <div class="flex flex-wrap gap-2 mt-2.5">
                                     <button type="button" onclick="setTopic('จดทะเบียนสิทธิและนิติกรรม')" class="text-xs bg-navy-50 hover:bg-navy-100 text-navy-800 border border-navy-200 px-3 py-1.5 rounded-full transition font-medium">+ จดทะเบียนสิทธิและนิติกรรม</button>
                                     <button type="button" onclick="setTopic('ไถ่ถอนจำนอง')" class="text-xs bg-navy-50 hover:bg-navy-100 text-navy-800 border border-navy-200 px-3 py-1.5 rounded-full transition font-medium">+ ไถ่ถอนจำนอง</button>
@@ -365,7 +334,7 @@
                     </div>
                 </div>
 
-                <!-- PART 2: Satisfaction Assessment (18 Questions across 4 Dimensions) -->
+                <!-- PART 2: Satisfaction Assessment -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200">
                         <div class="flex items-center gap-3">
@@ -374,7 +343,6 @@
                         </div>
                     </div>
 
-                    <!-- Rating Scale Legend -->
                     <div class="bg-navy-900 text-white rounded-xl p-4 mb-6 shadow-inner">
                         <p class="text-xs text-gold-400 font-display font-semibold uppercase tracking-wider mb-2.5 text-center sm:text-left">เกณฑ์ระดับความพึงพอใจในการประเมิน</p>
                         <div class="grid grid-cols-5 gap-1.5 sm:gap-3 text-center">
@@ -401,7 +369,6 @@
                         </div>
                     </div>
 
-                    <!-- Container where 18 questions will be dynamically injected -->
                     <div id="questions-container" class="space-y-8"></div>
                 </div>
 
@@ -417,7 +384,7 @@
                     </div>
                 </div>
 
-                <!-- Validation Error Banner (Hidden by default) -->
+                <!-- Validation Error Banner -->
                 <div id="validation-alert" class="hidden bg-red-50 border-l-4 border-red-600 p-4 rounded-xl text-red-800 text-sm flex items-start gap-3">
                     <i data-lucide="alert-circle" class="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5"></i>
                     <div>
@@ -428,15 +395,13 @@
 
                 <!-- Submit Button Area -->
                 <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-                    <button type="button" id="reset-form-btn" onclick="resetForm()" class="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 font-display font-medium text-sm transition flex items-center justify-center gap-2">
+                    <button type="button" onclick="resetForm()" class="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 font-display font-medium text-sm transition flex items-center justify-center gap-2">
                         <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                         ล้างข้อมูลแบบฟอร์ม
                     </button>
-                    <button type="submit" id="submit-survey-btn" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-700 to-navy-800 hover:from-emerald-500 hover:to-navy-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-display font-semibold text-base shadow-lg shadow-emerald-900/25 border border-gold-400/60 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5">
-                        <span id="submit-btn-icon" class="flex items-center justify-center">
-                            <i data-lucide="send" class="w-5 h-5 text-gold-300"></i>
-                        </span>
-                        <span id="submit-btn-text">ส่งแบบสำรวจความพึงพอใจ</span>
+                    <button type="submit" id="submit-survey-btn" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-700 to-navy-800 hover:from-emerald-500 hover:to-navy-700 text-white font-display font-semibold text-base shadow-lg shadow-emerald-900/25 border border-gold-400/60 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5">
+                        <i data-lucide="send" class="w-5 h-5 text-gold-300"></i>
+                        ส่งแบบสำรวจความพึงพอใจ
                     </button>
                 </div>
             </form>
@@ -456,11 +421,11 @@
                     <div class="text-right text-xs text-slate-600">
                         <p>ช่วงเวลาที่รายงาน: <span id="print-period-label" class="font-semibold text-navy-900">ทั้งหมด</span></p>
                         <p>วันที่พิมพ์รายงาน: <span id="print-timestamp" class="font-semibold text-slate-900">-</span></p>
-                        <p>สถานะข้อมูล: บันทึกผลอัตโนมัติบนคลาวด์ (Real-time)</p>
+                        <p>สถานะข้อมูล: บันทึกผลอัตโนมัติ (Real-time)</p>
                     </div>
                 </div>
             </div>
-            
+
             <!-- Dashboard Header & Actions -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4 no-print">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -469,9 +434,9 @@
                             <span class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-bold font-display flex items-center gap-1">
                                 <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> โหมดเจ้าหน้าที่ (ปลดล็อกแล้ว)
                             </span>
-                            <span id="realtime-indicator" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-medium">
-                                <span id="dashboard-rt-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                                <span id="dashboard-rt-text">เชื่อมต่อฐานข้อมูล Real-time ออนไลน์</span>
+                            <span id="realtime-indicator" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-navy-50 text-navy-800 border border-navy-200 text-xs font-medium">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                                <span id="sync-mode-label">ระบบบันทึกผลอัตโนมัติ (Real-time)</span>
                             </span>
                             <span class="text-xs text-slate-400">อัปเดตล่าสุด: <span id="last-sync-time">-</span></span>
                         </div>
@@ -479,31 +444,46 @@
                         <p class="text-sm text-slate-500">สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2.5">
-                        <button onclick="openCloudConfigModal()" class="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-display font-medium text-sm transition flex items-center gap-1.5">
-                            <i data-lucide="database" class="w-4 h-4 text-amber-700"></i>
-                            <span>ตั้งค่าฐานข้อมูล</span>
+                        <button type="button" onclick="syncFromCloud(true)" class="px-3.5 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-300 font-display font-medium text-sm transition flex items-center gap-1.5">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            ดึงข้อมูลล่าสุด
                         </button>
-                        <button onclick="printMeetingReport()" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-display font-medium text-sm shadow-sm border border-gold-400/60 transition flex items-center gap-2">
+                        <button type="button" onclick="printMeetingReport()" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-display font-medium text-sm shadow-sm border border-gold-400/60 transition flex items-center gap-2">
                             <i data-lucide="printer" class="w-4 h-4 text-gold-400"></i>
                             พิมพ์รายงานเข้าที่ประชุม
                         </button>
-                        <button onclick="exportToExcel()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-display font-medium text-sm shadow-sm transition flex items-center gap-2">
+                        <button type="button" onclick="exportToExcel()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-display font-medium text-sm shadow-sm transition flex items-center gap-2">
                             <i data-lucide="file-spreadsheet" class="w-4 h-4 text-gold-300"></i>
                             ส่งออกไฟล์ Excel (.xlsx)
                         </button>
-                        <button onclick="exportToCSV()" class="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-display font-medium text-sm transition flex items-center gap-1.5">
+                        <button type="button" onclick="exportToCSV()" class="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-display font-medium text-sm transition flex items-center gap-1.5">
                             <i data-lucide="download" class="w-4 h-4"></i>
                             CSV
                         </button>
-                        <button onclick="confirmResetAllData()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-red-50 hover:border-red-200 text-slate-700 hover:text-red-700 font-display font-medium text-sm transition flex items-center gap-1.5">
+                        <button type="button" onclick="confirmResetAllData()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-red-50 hover:border-red-200 text-slate-700 hover:text-red-700 font-display font-medium text-sm transition flex items-center gap-1.5">
                             <i data-lucide="trash-2" class="w-4 h-4 text-red-500"></i>
                             <span>ล้างข้อมูลทั้งหมด</span>
                         </button>
-                        <button onclick="lockOfficerMode()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-display font-medium text-sm transition flex items-center gap-1.5">
+                        <button type="button" onclick="lockOfficerMode()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-display font-medium text-sm transition flex items-center gap-1.5">
                             <i data-lucide="log-out" class="w-4 h-4"></i>
                             <span>ล็อกหน้าจอ</span>
                         </button>
                     </div>
+                </div>
+
+                <!-- Cloud Backend Endpoint Bar for Multi-Device Sync -->
+                <div class="pt-3 border-t border-slate-200 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+                    <label for="cloud-endpoint-input" class="block text-xs font-display font-semibold text-navy-900 mb-1.5 flex items-center gap-1.5">
+                        <i data-lucide="cloud" class="w-4 h-4 text-emerald-700"></i>
+                        <span>URL ระบบบันทึกข้อมูลกลาง (Google Apps Script Web App สำหรับรับข้อมูลจากหลายเครื่อง)</span>
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="url" id="cloud-endpoint-input" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-navy-800 focus:ring-2 focus:ring-navy-800/20 outline-none">
+                        <button type="button" onclick="saveCloudEndpointUrl()" class="px-4 py-2 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-xs sm:text-sm font-display font-medium transition">
+                            บันทึก URL และซิงค์
+                        </button>
+                    </div>
+                    <p id="cloud-status-msg" class="text-[11px] text-slate-500 mt-1.5">เชื่อมต่อระบบบันทึกข้อมูลกลางแล้ว ข้อมูลจากผู้สแกน QR Code บนมือถือทุกเครื่องจะถูกส่งเข้าฐานข้อมูลและแสดงฝั่งเจ้าหน้าที่อัตโนมัติ</p>
                 </div>
 
                 <!-- Monthly & Yearly Filter Bar -->
@@ -543,13 +523,12 @@
 
             <!-- KPI Summary Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 print-break-inside-avoid">
-                <!-- KPI 1: Total Respondents -->
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 relative overflow-hidden">
                     <div class="flex justify-between items-start">
                         <div>
                             <p class="text-sm font-medium text-slate-500">ผู้ตอบแบบสำรวจทั้งหมด</p>
                             <h3 id="kpi-total" class="text-3xl font-bold font-display text-navy-900 mt-2">0</h3>
-                            <p class="text-xs text-slate-400 mt-1">รายการที่บันทึกในฐานข้อมูล</p>
+                            <p class="text-xs text-slate-400 mt-1">รายการที่บันทึกในระบบ</p>
                         </div>
                         <div class="w-11 h-11 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center">
                             <i data-lucide="users" class="w-6 h-6"></i>
@@ -557,7 +536,6 @@
                     </div>
                 </div>
 
-                <!-- KPI 2: Overall Average Score -->
                 <div class="bg-gradient-to-br from-navy-900 to-navy-800 rounded-2xl p-5 shadow-sm text-white relative overflow-hidden">
                     <div class="flex justify-between items-start">
                         <div>
@@ -574,7 +552,6 @@
                     </div>
                 </div>
 
-                <!-- KPI 3: Satisfaction Percentage -->
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 relative overflow-hidden">
                     <div class="flex justify-between items-start">
                         <div>
@@ -588,7 +565,6 @@
                     </div>
                 </div>
 
-                <!-- KPI 4: Visitor Type Breakdown -->
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 relative overflow-hidden">
                     <div class="flex justify-between items-start">
                         <div class="w-full">
@@ -611,7 +587,7 @@
                 </div>
             </div>
 
-            <!-- Bar Chart: Comparison across 4 Dimensions (Chart.js) -->
+            <!-- Bar Chart: Comparison across 4 Dimensions -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 print-break-inside-avoid">
                 <div class="flex items-center justify-between mb-4">
                     <div>
@@ -628,7 +604,7 @@
                 </div>
             </div>
 
-            <!-- Yearly Monthly-Breakdown Chart & Table (12 Months Overview) -->
+            <!-- Yearly Monthly-Breakdown Chart & Table -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 print-break-inside-avoid">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                     <div>
@@ -652,9 +628,7 @@
                                 <th class="py-2.5 px-3 text-center">ระดับคุณภาพ</th>
                             </tr>
                         </thead>
-                        <tbody id="yearly-monthly-tbody" class="divide-y divide-slate-200">
-                            <!-- Dynamic 12-Month Breakdown Rows -->
-                        </tbody>
+                        <tbody id="yearly-monthly-tbody" class="divide-y divide-slate-200"></tbody>
                     </table>
                 </div>
             </div>
@@ -679,16 +653,13 @@
                                 <th class="py-3.5 px-4 w-32 text-center">ระดับคุณภาพ</th>
                             </tr>
                         </thead>
-                        <tbody id="questions-summary-tbody" class="divide-y divide-slate-200 text-sm">
-                            <!-- Dynamic Rows rendered via JS -->
-                        </tbody>
+                        <tbody id="questions-summary-tbody" class="divide-y divide-slate-200 text-sm"></tbody>
                     </table>
                 </div>
             </div>
 
             <!-- Suggestions, Other Texts & Recent Logs -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <!-- Other Specified Texts (Q5, Q10, Q15, Q18) -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col print-break-inside-avoid">
                     <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
                         <h3 class="text-base font-bold font-display text-navy-900 flex items-center gap-2">
@@ -697,12 +668,9 @@
                         </h3>
                         <span id="other-text-count" class="text-xs bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-full font-semibold">0 รายการ</span>
                     </div>
-                    <div id="other-texts-list" class="space-y-3 max-h-96 overflow-y-auto pr-1">
-                        <!-- Dynamic Other Texts -->
-                    </div>
+                    <div id="other-texts-list" class="space-y-3 max-h-96 overflow-y-auto pr-1"></div>
                 </div>
 
-                <!-- Suggestions List -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col print-break-inside-avoid">
                     <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
                         <h3 class="text-base font-bold font-display text-navy-900 flex items-center gap-2">
@@ -711,12 +679,9 @@
                         </h3>
                         <span id="suggestion-count" class="text-xs bg-navy-50 text-navy-800 px-2.5 py-1 rounded-full font-semibold">0 รายการ</span>
                     </div>
-                    <div id="suggestions-list" class="space-y-3 max-h-96 overflow-y-auto pr-1">
-                        <!-- Dynamic Suggestions -->
-                    </div>
+                    <div id="suggestions-list" class="space-y-3 max-h-96 overflow-y-auto pr-1"></div>
                 </div>
 
-                <!-- Recent Submissions Log -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col no-print">
                     <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
                         <h3 class="text-base font-bold font-display text-navy-900 flex items-center gap-2">
@@ -725,9 +690,7 @@
                         </h3>
                         <span class="text-xs text-slate-400">เรียงจากล่าสุด</span>
                     </div>
-                    <div id="recent-logs-list" class="space-y-3 max-h-96 overflow-y-auto pr-1">
-                        <!-- Dynamic Logs -->
-                    </div>
+                    <div id="recent-logs-list" class="space-y-3 max-h-96 overflow-y-auto pr-1"></div>
                 </div>
             </div>
 
@@ -743,22 +706,22 @@
                 <p class="text-navy-300 mt-0.5">กรมที่ดิน กระทรวงมหาดไทย • มุ่งมั่นบริการ โปร่งใส ทันสมัย ใส่ใจประชาชน</p>
             </div>
             <div class="text-navy-400">
-                <p>ระบบแบบสำรวจความพึงพอใจออนไลน์ (Real-time Cloud Sync)</p>
+                <p>ระบบแบบสำรวจความพึงพอใจออนไลน์</p>
             </div>
         </div>
     </footer>
 
-    <!-- Thank You Modal (Shown after form submission) -->
+    <!-- Thank You Modal -->
     <div id="thankyou-modal" class="fixed inset-0 bg-navy-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border-t-4 border-gold-500 transform transition-all scale-100">
             <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4 shadow-inner">
                 <i data-lucide="check-circle-2" class="w-10 h-10"></i>
             </div>
             <h3 class="text-xl sm:text-2xl font-bold font-display text-navy-900 mb-2">บันทึกข้อมูลเรียบร้อยแล้ว</h3>
-            <p class="text-slate-600 text-sm sm:text-base leading-relaxed mb-6">
+            <p id="thankyou-sync-detail" class="text-slate-600 text-sm sm:text-base leading-relaxed mb-6">
                 สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน ขอขอบพระคุณท่านที่สละเวลาให้ข้อเสนอแนะและประเมินความพึงพอใจ เพื่อการพัฒนาการให้บริการที่ดียิ่งขึ้นต่อไป
             </p>
-            <button onclick="closeModal()" class="w-full py-3 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-display font-semibold shadow-md transition">
+            <button type="button" onclick="closeModal()" class="w-full py-3 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-display font-semibold shadow-md transition">
                 ตกลง / กลับสู่หน้าหลัก
             </button>
         </div>
@@ -795,51 +758,19 @@
             <h3 class="text-lg font-bold font-display text-slate-900">ยืนยันการล้างข้อมูลทั้งหมด?</h3>
             <p class="text-xs sm:text-sm text-slate-600 mt-1.5 mb-5">ข้อมูลแบบสำรวจที่บันทึกไว้ทั้งหมดจะถูกลบออกอย่างถาวร และรีเซ็ตเป็น 0 รายการ</p>
             <div class="flex gap-2.5">
-                <button type="button" id="cancel-reset-btn" onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-display font-medium">ยกเลิก</button>
-                <button type="button" id="confirm-reset-btn" onclick="executeClearAllData()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-display font-semibold shadow flex items-center justify-center gap-1.5">
-                    <span id="confirm-reset-text">ยืนยันล้างข้อมูล</span>
-                </button>
+                <button type="button" onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-display font-medium">ยกเลิก</button>
+                <button type="button" onclick="executeClearAllData()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-display font-semibold shadow">ยืนยันล้างข้อมูล</button>
             </div>
         </div>
     </div>
 
-    <!-- Cloud / GitHub Storage Config Modal -->
-    <div id="cloud-config-modal" class="fixed inset-0 bg-navy-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border-t-4 border-gold-500 space-y-4">
-            <div class="flex items-start justify-between gap-3">
-                <div>
-                    <h3 class="text-lg font-bold font-display text-navy-900">ตั้งค่าการเชื่อมต่อฐานข้อมูล (สำหรับ GitHub)</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">หากวาง Firebase Config (JSON) ข้อมูลจะซิงค์ข้ามอุปกรณ์ผ่าน Cloud หรือใช้โหมดบันทึกในเบราว์เซอร์ได้ทันที</p>
-                </div>
-                <button type="button" onclick="closeCloudConfigModal()" class="text-slate-400 hover:text-slate-700">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
+    <!-- Application Logic -->
+    <script>
+        // URL ของ Google Apps Script Web App สำหรับรับและดึงข้อมูลแบบสำรวจกลางจากทุกอุปกรณ์
+        const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbwkWBU8c2rxmPkOSPPH7LsthZ_5qNdMSM1BvvnIrCUg1BEnKibO0h4xzDMZABr737uK/exec';
+        const CLOUD_URL_STORAGE_KEY = 'bangkhen_land_survey_cloud_url_v1';
 
-            <div>
-                <label for="firebase-config-json-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Firebase Config JSON (ถ้ามี)</label>
-                <textarea id="firebase-config-json-input" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono text-slate-800 focus:border-navy-800 outline-none"></textarea>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-                <button type="button" onclick="useBrowserRealtimeMode()" class="px-4 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs sm:text-sm font-display font-medium transition">
-                    ใช้โหมดบันทึกในเครื่อง (Real-time ทันที)
-                </button>
-                <div class="flex gap-2">
-                    <button type="button" onclick="closeCloudConfigModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-display font-medium">ยกเลิก</button>
-                    <button type="button" onclick="saveCustomFirebaseConfig()" class="px-5 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-xs sm:text-sm font-display font-semibold shadow transition">บันทึกและเชื่อมต่อ</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Application Logic with Firebase Firestore Real-time Sync + Local Real-time Fallback -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        // 1. Survey Structure Definition (Exact match to official document)
+        // โครงสร้างคำถามทั้ง 18 ข้อ แบ่งเป็น 4 ด้าน ตามแบบสำรวจมาตรฐาน
         const SURVEY_SECTIONS = [
             {
                 id: 'dim1',
@@ -898,346 +829,150 @@
             "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."
         ];
 
+        const STORAGE_KEY = 'bangkhen_land_survey_responses_v2';
         const OFFICER_PASSCODE = '@bangkhen';
-        const COLLECTION_NAME = 'bangkhen_land_survey_responses';
-        const CUSTOM_FB_CONFIG_KEY = 'bangkhen_custom_firebase_config_v1';
-        const LOCAL_STORAGE_KEY = 'bangkhen_land_survey_local_v1';
-        const BROADCAST_CHANNEL_NAME = 'bangkhen_land_survey_rt_channel';
-
-        // Application State
         let isOfficerUnlocked = false;
         let dimensionChartInstance = null;
         let monthlyTrendChartInstance = null;
+        let lastKnownRawData = '';
         let calViewYear = new Date().getFullYear();
         let calViewMonth = new Date().getMonth();
 
-        // Storage & Real-time State ('firestore' | 'local')
-        let storageMode = 'local';
-        let db = null;
-        let auth = null;
-        let currentUser = null;
-        let appId = 'default-app-id';
-        let cloudResponses = [];
-        let isSubmitting = false;
-        let unsubscribeSnapshot = null;
-        let broadcastChannel = null;
-            const titleEl = document.getElementById('toast-title');
-            const msgEl = document.getElementById('toast-message');
-            const iconWrap = document.getElementById('toast-icon-wrap');
-            if (!toast) return;
-
-            titleEl.textContent = title;
-            msgEl.textContent = message;
-
-            if (type === 'error') {
-                toast.className = 'fixed bottom-5 right-5 z-50 max-w-sm bg-red-950 text-white px-4 py-3.5 rounded-2xl shadow-2xl border-l-4 border-red-400 flex items-center gap-3 fade-in';
-                iconWrap.className = 'w-8 h-8 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center flex-shrink-0';
-                iconWrap.innerHTML = '<i data-lucide="alert-circle" class="w-5 h-5"></i>';
-            } else {
-                toast.className = 'fixed bottom-5 right-5 z-50 max-w-sm bg-navy-900 text-white px-4 py-3.5 rounded-2xl shadow-2xl border-l-4 border-gold-400 flex items-center gap-3 fade-in';
-                iconWrap.className = 'w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0';
-                iconWrap.innerHTML = '<i data-lucide="check-circle" class="w-5 h-5"></i>';
-            }
-
-            toast.classList.remove('hidden');
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-
-            if (toastTimeout) clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(() => {
-                toast.classList.add('hidden');
-            }, 4000);
-        }
-
-        // Update Connection Status Indicators
-        function setConnectionStatus(status) {
-            const badge = document.getElementById('header-conn-badge');
-            const dot = document.getElementById('header-conn-dot');
-            const text = document.getElementById('header-conn-text');
-            const dashDot = document.getElementById('dashboard-rt-dot');
-            const dashText = document.getElementById('dashboard-rt-text');
-
-            if (status === 'connected') {
-                if (badge) badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-400/50 text-[11px] font-display text-emerald-300 transition cursor-pointer';
-                if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
-                if (text) text.textContent = 'เชื่อมต่อฐานข้อมูล Real-time ออนไลน์';
-                if (dashDot) dashDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping';
-                if (dashText) dashText.textContent = 'เชื่อมต่อฐานข้อมูล Real-time ออนไลน์';
-            } else if (status === 'local_ready') {
-                if (badge) badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-[11px] font-display text-emerald-200 transition cursor-pointer';
-                if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-                if (text) text.textContent = 'พร้อมใช้งาน (Real-time ในเครื่อง)';
-                if (dashDot) dashDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-                if (dashText) dashText.textContent = 'ซิงค์ข้อมูล Real-time ในเบราว์เซอร์พร้อมใช้งาน';
-            } else if (status === 'error') {
-                if (badge) badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-950/90 hover:bg-amber-900 border border-amber-400/60 text-[11px] font-display text-amber-200 transition cursor-pointer';
-                if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-                if (text) text.textContent = 'คลิกเพื่อตั้งค่าฐานข้อมูล';
-                if (dashDot) dashDot.className = 'w-2 h-2 rounded-full bg-amber-500';
-                if (dashText) dashText.textContent = 'โหมดบันทึกในเครื่อง (ยังไม่ได้เชื่อมต่อ Firebase Cloud)';
-            }
-        }
-
-        function readLocalResponses() {
-            try {
-                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-                const parsed = raw ? JSON.parse(raw) : [];
-                return Array.isArray(parsed) ? parsed : [];
-            } catch (e) {
-                return [];
-            }
-        }
-
-        function writeLocalResponses(list) {
-            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
-            cloudResponses = [...list].sort((a, b) => (a.createdAtMs || a.id || 0) - (b.createdAtMs || b.id || 0));
-            if (broadcastChannel) {
-                try {
-                    broadcastChannel.postMessage({ type: 'SURVEY_UPDATED', at: Date.now() });
-                } catch (e) {}
-            }
-            if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
-                updateDashboard();
-            }
-        }
-
-        function enableLocalRealtimeMode(notifyUser = false) {
-            storageMode = 'local';
-            if (typeof unsubscribeSnapshot === 'function') {
-                unsubscribeSnapshot();
-                unsubscribeSnapshot = null;
-            }
-            cloudResponses = readLocalResponses().sort((a, b) => (a.createdAtMs || a.id || 0) - (b.createdAtMs || b.id || 0));
-            setConnectionStatus('local_ready');
-
-            if (!broadcastChannel && typeof BroadcastChannel !== 'undefined') {
-                broadcastChannel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
-                broadcastChannel.onmessage = (event) => {
-                    if (event.data && event.data.type === 'SURVEY_UPDATED') {
-                        const prevLen = cloudResponses.length;
-                        cloudResponses = readLocalResponses().sort((a, b) => (a.createdAtMs || a.id || 0) - (b.createdAtMs || b.id || 0));
-                        if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
-                            updateDashboard();
-                            if (cloudResponses.length > prevLen && prevLen > 0) {
-                                showToast('มีข้อมูลประเมินใหม่เข้ามา', `อัปเดตผลรวมเป็น ${cloudResponses.length.toLocaleString()} รายการแล้ว`);
-                            }
-                        }
-                    }
-                };
-            }
-
-            window.addEventListener('storage', (e) => {
-                if (e.key === LOCAL_STORAGE_KEY && storageMode === 'local') {
-                    cloudResponses = readLocalResponses().sort((a, b) => (a.createdAtMs || a.id || 0) - (b.createdAtMs || b.id || 0));
-                    if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
-                        updateDashboard();
-                    }
-                }
-            });
-
-            if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
-                updateDashboard();
-            }
-            if (notifyUser) {
-                showToast('เปิดใช้งานโหมดบันทึกในเครื่องแล้ว', 'สามารถส่งแบบสำรวจและดูผลแบบ Real-time ได้ทันที');
-            }
-        }
-
-        function resolveFirebaseConfig() {
-            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                try {
-                    return JSON.parse(__firebase_config);
-                } catch (e) {}
-            }
-            const savedCustom = localStorage.getItem(CUSTOM_FB_CONFIG_KEY);
-            if (savedCustom) {
-                try {
-                    return JSON.parse(savedCustom);
-                } catch (e) {}
-            }
-            return null;
-        }
-
-        // Initialize Firebase Cloud & Real-time Listener (with seamless fallback to local real-time mode on GitHub)
-        async function initCloudDatabase() {
-            try {
-                appId = typeof __app_id !== 'undefined' ? __app_id : 'bangkhen-land-github';
-                const firebaseConfig = resolveFirebaseConfig();
-
-                if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) {
-                    enableLocalRealtimeMode(false);
-                    return;
-                }
-
-                const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = getFirestore(app);
-
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-
-                onAuthStateChanged(auth, (user) => {
-                    currentUser = user;
-                    if (user) {
-                        storageMode = 'firestore';
-                        if (!unsubscribeSnapshot) {
-                            attachRealtimeSurveyListener();
-                        }
-                    }
-                });
-            } catch (err) {
-                console.warn('Cloud initialization fallback to local mode:', err);
-                enableLocalRealtimeMode(false);
-            }
-        }
-
-        function openCloudConfigModal() {
-            const modal = document.getElementById('cloud-config-modal');
-            const textarea = document.getElementById('firebase-config-json-input');
-            const savedCustom = localStorage.getItem(CUSTOM_FB_CONFIG_KEY) || '';
-            if (textarea) textarea.value = savedCustom;
-            if (modal) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-            }
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        }
-
-        function closeCloudConfigModal() {
-            const modal = document.getElementById('cloud-config-modal');
-            if (modal) {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            }
-        }
-
-        function saveCustomFirebaseConfig() {
-            const textarea = document.getElementById('firebase-config-json-input');
-            const raw = textarea ? textarea.value.trim() : '';
-            if (!raw) {
-                showToast('กรุณากรอกข้อมูล JSON', 'หรือกดปุ่ม "ใช้โหมดบันทึกในเครื่อง" เพื่อใช้งานทันที', 'error');
-                return;
-            }
-            try {
-                const parsed = JSON.parse(raw);
-                if (!parsed.apiKey || !parsed.projectId) {
-                    showToast('รูปแบบ Config ไม่ครบถ้วน', 'ต้องมีค่า apiKey และ projectId', 'error');
-                    return;
-                }
-                localStorage.setItem(CUSTOM_FB_CONFIG_KEY, JSON.stringify(parsed));
-                closeCloudConfigModal();
-                initCloudDatabase();
-                showToast('บันทึกการตั้งค่าฐานข้อมูลแล้ว', 'กำลังเชื่อมต่อกับ Firebase Cloud...');
-            } catch (err) {
-                showToast('รูปแบบ JSON ไม่ถูกต้อง', 'กรุณาตรวจสอบเครื่องหมายจุลภาคและเครื่องหมายคำพูด', 'error');
-            }
-        }
-
-        function useBrowserRealtimeMode() {
-            localStorage.removeItem(CUSTOM_FB_CONFIG_KEY);
-            closeCloudConfigModal();
-            enableLocalRealtimeMode(true);
-        }
-        }
-
-        // Initialize Firebase Cloud & Real-time Listener
-        async function initCloudDatabase() {
-            try {
-                appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-                const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
-
-                if (!firebaseConfig) {
-                    setConnectionStatus('error');
-                    showToast('ไม่พบการตั้งค่าฐานข้อมูล', 'กรุณาตรวจสอบการเชื่อมต่อคลาวด์', 'error');
-                    return;
-                }
-
-                const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = getFirestore(app);
-
-                // Authenticate BEFORE attaching Firestore listeners
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-
-                onAuthStateChanged(auth, (user) => {
-                    currentUser = user;
-                    if (user && !unsubscribeSnapshot) {
-                        attachRealtimeSurveyListener();
-                    }
-                });
-            } catch (err) {
-                console.error('Cloud initialization error:', err);
-                setConnectionStatus('error');
-                showToast('เชื่อมต่อฐานข้อมูลไม่สำเร็จ', err.message || 'กรุณารีเฟรชหน้าเว็บอีกครั้ง', 'error');
-            }
-        }
-
-        function getSurveyCollectionRef() {
-            return collection(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME);
-        }
-
-        function attachRealtimeSurveyListener() {
-            if (!db || !currentUser) return;
-            const colRef = getSurveyCollectionRef();
-
-            unsubscribeSnapshot = onSnapshot(
-                colRef,
-                (snapshot) => {
-                    const records = [];
-                    snapshot.forEach((docSnap) => {
-                        records.push({
-                            docId: docSnap.id,
-                            ...docSnap.data()
-                        });
-                    });
-
-                    // Sort ascending by createdAtMs / id in memory (no complex Firestore orderBy)
-                    records.sort((a, b) => (a.createdAtMs || a.id || 0) - (b.createdAtMs || b.id || 0));
-
-                    const previousCount = cloudResponses.length;
-                    cloudResponses = records;
-
-                    setConnectionStatus('connected');
-
-                    if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
-                        updateDashboard();
-                        if (records.length > previousCount && previousCount > 0) {
-                            showToast('มีข้อมูลประเมินใหม่เข้ามา', `อัปเดตผลรวมเป็น ${records.length.toLocaleString()} รายการแล้ว`);
-                        }
-                    }
-                },
-                (error) => {
-                    console.error('Firestore onSnapshot error:', error);
-                    setConnectionStatus('error');
-                    showToast('เกิดข้อผิดพลาดในการซิงค์ข้อมูล', 'กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต', 'error');
-                }
-            );
-        }
-
-        // 2. Initialize Application on Page Load
+        // Initialize application state and UI components on DOM load
         document.addEventListener('DOMContentLoaded', () => {
-            initDatePicker();
-            initPeriodFilterSelectors();
-            renderSurveyQuestions();
-            setupCalendarOutsideClick();
-            initCloudDatabase();
-            if (typeof lucide !== 'undefined') {
-                lucide.createIcons();
+            try {
+                initDatePicker();
+                initPeriodFilterSelectors();
+                initCloudEndpointUI();
+                renderSurveyQuestions();
+                syncFreqDots();
+                setupRealtimeSync();
+                setupCalendarOutsideClick();
+                syncFromCloud(false);
+                if (typeof lucide !== 'undefined') {
+                    lucide.createIcons();
+                }
+            } catch (err) {
+                console.error('Initialization error:', err);
             }
         });
 
-        // Helper to return current cloud responses
-        function getResponses() {
-            return Array.isArray(cloudResponses) ? cloudResponses : [];
+        // Retrieve configured Google Apps Script endpoint URL
+        function getCloudEndpointUrl() {
+            const saved = localStorage.getItem(CLOUD_URL_STORAGE_KEY);
+            return (saved && saved.trim()) ? saved.trim() : DEFAULT_CLOUD_URL.trim();
         }
 
-        // Initialize Custom Thai Calendar Date Picker to today
+        // Update cloud sync status text and input value
+        function initCloudEndpointUI() {
+            const input = document.getElementById('cloud-endpoint-input');
+            const label = document.getElementById('sync-mode-label');
+            const statusMsg = document.getElementById('cloud-status-msg');
+            const url = getCloudEndpointUrl();
+
+            if (input) input.value = url;
+            if (url) {
+                if (label) label.textContent = 'ซิงค์ข้อมูลกลางหลายเครื่อง (Cloud Sync)';
+                if (statusMsg) statusMsg.textContent = 'เชื่อมต่อระบบบันทึกข้อมูลกลางแล้ว ข้อมูลจากผู้สแกน QR Code บนมือถือทุกเครื่องจะถูกส่งเข้าฐานข้อมูลและแสดงฝั่งเจ้าหน้าที่อัตโนมัติ';
+            } else {
+                if (label) label.textContent = 'โหมดเครื่องเดียว (Local)';
+                if (statusMsg) statusMsg.textContent = 'หากยังไม่กรอก URL ข้อมูลจะเก็บในเครื่องนี้เท่านั้น เมื่อกรอก URL ของ Google Apps Script แล้ว ข้อมูลจากทุกเครื่องจะซิงค์เข้าชีตกลางอัตโนมัติ';
+            }
+        }
+
+        // Save custom cloud URL and trigger sync
+        function saveCloudEndpointUrl() {
+            const input = document.getElementById('cloud-endpoint-input');
+            const url = input ? input.value.trim() : '';
+            localStorage.setItem(CLOUD_URL_STORAGE_KEY, url);
+            initCloudEndpointUI();
+            syncFromCloud(true);
+        }
+
+        // Send a survey record to the central Google Apps Script endpoint
+        async function pushRecordToCloud(record) {
+            const url = getCloudEndpointUrl();
+            if (!url) return false;
+            try {
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'submit', record })
+                });
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        // Request clearing records on the central endpoint
+        async function clearCloudRecords() {
+            const url = getCloudEndpointUrl();
+            if (!url) return false;
+            try {
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'clear' })
+                });
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        // Merge cloud records with local storage records
+        async function syncFromCloud(showLoadingFeedback = false) {
+            const url = getCloudEndpointUrl();
+            if (!url) return;
+
+            if (showLoadingFeedback) {
+                const lastSyncEl = document.getElementById('last-sync-time');
+                if (lastSyncEl) lastSyncEl.textContent = 'กำลังซิงค์ข้อมูล...';
+            }
+
+            try {
+                const res = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.ok && Array.isArray(data.records)) {
+                    const localRecords = getResponses();
+                    const mergedMap = new Map();
+                    localRecords.forEach(r => { if (r && r.id !== undefined) mergedMap.set(String(r.id), r); });
+                    data.records.forEach(r => { if (r && r.id !== undefined) mergedMap.set(String(r.id), r); });
+
+                    const mergedList = Array.from(mergedMap.values()).sort((a, b) => Number(a.id) - Number(b.id));
+                    const newRaw = JSON.stringify(mergedList);
+                    if (newRaw !== lastKnownRawData) {
+                        localStorage.setItem(STORAGE_KEY, newRaw);
+                        lastKnownRawData = newRaw;
+                        if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
+                            updateDashboard();
+                        }
+                    } else if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
+                        const lastSyncEl = document.getElementById('last-sync-time');
+                        if (lastSyncEl) lastSyncEl.textContent = getFormattedThaiDateTime();
+                    }
+                }
+            } catch (err) {
+                // Keep local state if network fetch is unavailable
+            }
+        }
+
+        // Sync visual radio indicator dots for visit frequency options
+        function syncFreqDots() {
+            document.querySelectorAll('input[name="visitFrequency"]').forEach(radio => {
+                const container = radio.nextElementSibling;
+                const dot = container ? container.querySelector('.check-dot') : null;
+                if (dot) {
+                    dot.style.opacity = radio.checked ? '1' : '0';
+                }
+            });
+        }
+
+        // Initialize calendar with current date
         function initDatePicker() {
             const now = new Date();
             calViewYear = now.getFullYear();
@@ -1246,6 +981,7 @@
             setCalendarSelectedDate(now.getFullYear(), now.getMonth(), now.getDate());
         }
 
+        // Populate Thai month and Buddhist year selectors in calendar header
         function populateCalendarSelectors() {
             const monthSel = document.getElementById('cal-month-select');
             const yearSel = document.getElementById('cal-year-select');
@@ -1261,6 +997,7 @@
             yearSel.innerHTML = yearOpts;
         }
 
+        // Set selected date into hidden field and refresh calendar display
         function setCalendarSelectedDate(yearAD, monthIdx, day) {
             const picker = document.getElementById('visitDatePicker');
             if (!picker) return;
@@ -1273,12 +1010,14 @@
             renderThaiCalendarGrid();
         }
 
+        // Quick-select today's date
         function selectTodayInCalendar() {
             const now = new Date();
             setCalendarSelectedDate(now.getFullYear(), now.getMonth(), now.getDate());
             closeThaiCalendar();
         }
 
+        // Toggle calendar popover visibility
         function toggleThaiCalendar() {
             const popover = document.getElementById('thai-calendar-popover');
             const chevron = document.getElementById('cal-chevron');
@@ -1293,6 +1032,7 @@
             }
         }
 
+        // Close calendar popover
         function closeThaiCalendar() {
             const popover = document.getElementById('thai-calendar-popover');
             const chevron = document.getElementById('cal-chevron');
@@ -1300,6 +1040,7 @@
             if (chevron) chevron.classList.remove('rotate-180');
         }
 
+        // Close calendar when clicking outside popover and trigger button
         function setupCalendarOutsideClick() {
             document.addEventListener('click', (e) => {
                 const popover = document.getElementById('thai-calendar-popover');
@@ -1311,6 +1052,7 @@
             });
         }
 
+        // Navigate month backward or forward in calendar
         function changeCalendarMonth(delta) {
             calViewMonth += delta;
             if (calViewMonth < 0) {
@@ -1323,6 +1065,7 @@
             renderThaiCalendarGrid();
         }
 
+        // Handle month/year dropdown selection inside calendar
         function onCalendarHeaderChange() {
             const monthSel = document.getElementById('cal-month-select');
             const yearSel = document.getElementById('cal-year-select');
@@ -1331,6 +1074,7 @@
             renderThaiCalendarGrid();
         }
 
+        // Render day buttons for the active calendar month
         function renderThaiCalendarGrid() {
             const grid = document.getElementById('thai-calendar-grid');
             const monthSel = document.getElementById('cal-month-select');
@@ -1377,11 +1121,13 @@
             grid.innerHTML = cellsHtml;
         }
 
+        // Handle day selection from calendar grid
         function onPickCalendarDay(yearAD, monthIdx, day) {
             setCalendarSelectedDate(yearAD, monthIdx, day);
             closeThaiCalendar();
         }
 
+        // Parse selected date into Thai day, month name, and Buddhist year
         function getParsedPickerDate() {
             const picker = document.getElementById('visitDatePicker');
             const val = picker ? picker.value : '';
@@ -1403,6 +1149,7 @@
             };
         }
 
+        // Update button badge and full Thai date text
         function syncThaiDateDisplay() {
             const displayEl = document.getElementById('thai-date-display');
             const badgeDayEl = document.getElementById('cal-btn-day');
@@ -1414,7 +1161,7 @@
             if (badgeMonthEl) badgeMonthEl.textContent = monthShort;
         }
 
-        // Populate Month and Year filter selectors in Officer Dashboard
+        // Populate month and Buddhist year filters on officer dashboard
         function initPeriodFilterSelectors() {
             const monthSelect = document.getElementById('filter-month');
             const yearSelect = document.getElementById('filter-year');
@@ -1437,6 +1184,7 @@
             }
         }
 
+        // Filter dashboard to current month and Buddhist year
         function selectCurrentMonthFilter() {
             const now = new Date();
             document.getElementById('filter-month').value = THAI_MONTHS[now.getMonth()];
@@ -1444,6 +1192,7 @@
             updateDashboard();
         }
 
+        // Filter dashboard to current Buddhist year across all months
         function selectCurrentYearFilter() {
             const now = new Date();
             document.getElementById('filter-month').value = 'ALL';
@@ -1451,20 +1200,21 @@
             updateDashboard();
         }
 
+        // Reset month and year filters to show all records
         function resetPeriodFilter() {
             document.getElementById('filter-month').value = 'ALL';
             document.getElementById('filter-year').value = 'ALL';
             updateDashboard();
         }
 
-        // Quick topic selector chip
+        // Fill service topic input from quick-select pill button
         function setTopic(topicText) {
             const input = document.getElementById('serviceTopic');
             input.value = topicText;
             input.focus();
         }
 
-        // 3. Render 18 Questions across 4 Dimensions
+        // Render all 4 service sections and 18 satisfaction questions
         function renderSurveyQuestions() {
             const container = document.getElementById('questions-container');
             container.innerHTML = '';
@@ -1486,7 +1236,7 @@
                     const rowBg = qIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70';
                     const otherInputHtml = q.isOther ? `
                         <div class="mt-2.5 max-w-md">
-                            <input type="text" id="other_text_${q.id}" name="other_text_${q.id}" oninput="onOtherTextInput(${q.id})" placeholder="โปรดระบุรายละเอียดเพิ่มเติม (ถ้ามี)..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-navy-800 focus:ring-2 focus:ring-navy-800/20 outline-none">
+                            <input type="text" id="other_text_${q.id}" name="other_text_${q.id}" placeholder="โปรดระบุรายละเอียดเพิ่มเติม (ถ้ามี)..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-navy-800 focus:ring-2 focus:ring-navy-800/20 outline-none">
                         </div>
                     ` : '';
 
@@ -1500,10 +1250,6 @@
                         </label>
                     `).join('');
 
-                    const ratingContainerClass = q.isOther
-                        ? 'lg:w-1/2 hidden fade-in'
-                        : 'lg:w-1/2 grid grid-cols-5 gap-1.5 sm:gap-2';
-
                     questionsHtml += `
                         <div id="question-row-${q.id}" class="${rowBg} p-4 sm:p-5 border-b border-slate-200/80 last:border-b-0 transition-colors">
                             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -1513,7 +1259,7 @@
                                     </p>
                                     ${otherInputHtml}
                                 </div>
-                                <div id="rating-group-${q.id}" class="${ratingContainerClass}">
+                                <div class="lg:w-1/2 grid grid-cols-5 gap-1.5 sm:gap-2">
                                     ${radiosHtml}
                                 </div>
                             </div>
@@ -1532,26 +1278,24 @@
             });
         }
 
-        // Toggle visibility of satisfaction rating buttons for "Other" questions (5, 10, 15, 18)
-        function onOtherTextInput(qId) {
-            hideValidationAlert();
-            const txtEl = document.getElementById(`other_text_${qId}`);
-            const ratingGroup = document.getElementById(`rating-group-${qId}`);
-            if (!txtEl || !ratingGroup) return;
-
-            const hasText = txtEl.value.trim().length > 0;
-            if (hasText) {
-                ratingGroup.classList.remove('hidden');
-                ratingGroup.classList.add('grid', 'grid-cols-5', 'gap-1.5', 'sm:gap-2');
-            } else {
-                ratingGroup.classList.add('hidden');
-                ratingGroup.classList.remove('grid', 'grid-cols-5', 'gap-1.5', 'sm:gap-2');
-                // Clear any previously selected radio score when the text is cleared
-                const radios = document.querySelectorAll(`input[name="q_${qId}"]`);
-                radios.forEach(r => { r.checked = false; });
+        // Safely read stored survey responses from localStorage
+        function getResponses() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
             }
         }
 
+        // Persist survey responses to localStorage
+        function saveResponses(list) {
+            const raw = JSON.stringify(list);
+            localStorage.setItem(STORAGE_KEY, raw);
+            lastKnownRawData = raw;
+        }
+
+        // Format current date and time in Thai Buddhist calendar format
         function getFormattedThaiDateTime() {
             const now = new Date();
             const d = now.getDate();
@@ -1563,7 +1307,34 @@
             return `${d} ${m} ${y} เวลา ${hh}:${mm}:${ss} น.`;
         }
 
-        // 5. Navigation & Officer Access Control
+        // Watch cross-tab storage changes and periodic cloud updates
+        function setupRealtimeSync() {
+            lastKnownRawData = localStorage.getItem(STORAGE_KEY) || '[]';
+
+            window.addEventListener('storage', (e) => {
+                if (e.key === STORAGE_KEY) {
+                    lastKnownRawData = e.newValue || '[]';
+                    if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
+                        updateDashboard();
+                    }
+                }
+            });
+
+            setInterval(() => {
+                const currentRaw = localStorage.getItem(STORAGE_KEY) || '[]';
+                if (currentRaw !== lastKnownRawData) {
+                    lastKnownRawData = currentRaw;
+                    if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
+                        updateDashboard();
+                    }
+                }
+                if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden') && getCloudEndpointUrl()) {
+                    syncFromCloud(false);
+                }
+            }, 4000);
+        }
+
+        // Switch between Survey view and Officer Dashboard view
         function switchTab(tabName) {
             const viewSurvey = document.getElementById('view-survey');
             const viewDashboard = document.getElementById('view-dashboard');
@@ -1581,9 +1352,11 @@
                 tabDashboardBtn.className = 'flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all bg-gold-500 text-navy-950 shadow';
                 tabSurveyBtn.className = 'flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all text-navy-100 hover:text-white hover:bg-navy-800/60';
                 updateDashboard();
+                syncFromCloud(false);
             }
         }
 
+        // Open officer passcode modal if locked
         function requestOfficerAccess() {
             if (isOfficerUnlocked) {
                 switchTab('dashboard');
@@ -1599,12 +1372,14 @@
             setTimeout(() => input.focus(), 100);
         }
 
+        // Close officer passcode modal
         function closePasswordModal() {
             const modal = document.getElementById('password-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
 
+        // Verify officer passcode and unlock dashboard
         function verifyOfficerPassword(e) {
             e.preventDefault();
             const input = document.getElementById('officer-password-input').value.trim();
@@ -1624,6 +1399,7 @@
             }
         }
 
+        // Lock officer view and return to survey form
         function lockOfficerMode() {
             isOfficerUnlocked = false;
             const lockIcon = document.getElementById('dashboard-lock-icon');
@@ -1634,135 +1410,101 @@
             switchTab('survey');
         }
 
-        // 6. Form Submission & Validation (Saves directly to Firestore)
+        // Hide validation warning banner
         function hideValidationAlert() {
             document.getElementById('validation-alert').classList.add('hidden');
         }
 
-        function setSubmitLoading(loading) {
-            isSubmitting = loading;
-            const btn = document.getElementById('submit-survey-btn');
-            const iconSpan = document.getElementById('submit-btn-icon');
-            const textSpan = document.getElementById('submit-btn-text');
-
-            if (!btn) return;
-            btn.disabled = loading;
-
-            if (loading) {
-                iconSpan.innerHTML = `<svg class="animate-spin h-5 w-5 text-gold-300" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>`;
-                textSpan.textContent = 'กำลังบันทึกข้อมูลขึ้นระบบคลาวด์...';
-            } else {
-                iconSpan.innerHTML = `<i data-lucide="send" class="w-5 h-5 text-gold-300"></i>`;
-                textSpan.textContent = 'ส่งแบบสำรวจความพึงพอใจ';
-                if (typeof lucide !== 'undefined') lucide.createIcons();
-            }
-        }
-
+        // Validate and submit survey response
         async function handleFormSubmit(e) {
             e.preventDefault();
-            if (isSubmitting) return;
             hideValidationAlert();
 
             const scores = {};
-            if (storageMode === 'local') {
-                setSubmitLoading(true);
-                try {
-                    const { day: visitDay, month: visitMonth, year: visitYear } = getParsedPickerDate();
-                    const freqEl = document.querySelector('input[name="visitFrequency"]:checked');
-                    const visitFrequency = freqEl ? freqEl.value : 'ครั้งแรก';
-                    const serviceTopic = document.getElementById('serviceTopic').value.trim();
-                    const serviceChannel = document.getElementById('serviceChannel').value.trim();
-                    const suggestions = document.getElementById('suggestions').value.trim();
+            const otherTexts = {};
+            let missingQuestionId = null;
 
-                    const nowMs = Date.now();
-                    const newRecord = {
-                        id: nowMs,
-                        createdAtMs: nowMs,
-                        timestamp: new Date(nowMs).toISOString(),
-                        visitDay,
-                        visitMonth,
-                        visitYear,
-                        dateStr: `${visitDay} ${visitMonth} ${visitYear}`,
-                        visitFrequency,
-                        serviceTopic,
-                        serviceChannel,
-                        scores,
-                        otherTexts,
-                        suggestions,
-                        submittedByUid: 'local-browser-user'
-                    };
+            SURVEY_SECTIONS.forEach(sec => {
+                sec.questions.forEach(q => {
+                    const checked = document.querySelector(`input[name="q_${q.id}"]:checked`);
+                    if (checked) {
+                        scores[q.id] = parseInt(checked.value, 10);
+                    } else if (!q.isOther && missingQuestionId === null) {
+                        missingQuestionId = q.id;
+                    }
 
-                    const currentList = readLocalResponses();
-                    currentList.push(newRecord);
-                    writeLocalResponses(currentList);
+                    if (q.isOther) {
+                        const txtEl = document.getElementById(`other_text_${q.id}`);
+                        if (txtEl && txtEl.value.trim()) {
+                            otherTexts[q.id] = txtEl.value.trim();
+                        }
+                    }
+                });
+            });
 
-                    const modal = document.getElementById('thankyou-modal');
-                    modal.classList.remove('hidden');
-                    modal.classList.add('flex');
-                    resetForm();
-                } catch (err) {
-                    console.error('Local save error:', err);
-                    showToast('เกิดข้อผิดพลาดในการบันทึก', 'กรุณาลองใหม่อีกครั้ง', 'error');
-                } finally {
-                    setSubmitLoading(false);
+            if (missingQuestionId !== null) {
+                const alertBox = document.getElementById('validation-alert');
+                const msgBox = document.getElementById('validation-message');
+                msgBox.textContent = `กรุณาเลือกระดับความพึงพอใจในข้อที่ ${missingQuestionId} ก่อนส่งแบบสำรวจ`;
+                alertBox.classList.remove('hidden');
+                const targetRow = document.getElementById(`question-row-${missingQuestionId}`);
+                if (targetRow) {
+                    targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    targetRow.classList.add('bg-red-50');
+                    setTimeout(() => targetRow.classList.remove('bg-red-50'), 2000);
                 }
                 return;
             }
 
-            if (!db || !currentUser) {
-                showToast('กำลังเชื่อมต่อฐานข้อมูล', 'กรุณารอสักครู่แล้วกดส่งใหม่อีกครั้ง', 'error');
-                return;
+            const { day: visitDay, month: visitMonth, year: visitYear } = getParsedPickerDate();
+            const freqEl = document.querySelector('input[name="visitFrequency"]:checked');
+            const visitFrequency = freqEl ? freqEl.value : 'ครั้งแรก';
+            const serviceTopic = document.getElementById('serviceTopic').value.trim();
+            const serviceChannel = document.getElementById('serviceChannel').value.trim();
+            const suggestions = document.getElementById('suggestions').value.trim();
+
+            const newRecord = {
+                id: Date.now() + Math.floor(Math.random() * 1000),
+                timestamp: new Date().toISOString(),
+                visitDay,
+                visitMonth,
+                visitYear,
+                dateStr: `${visitDay} ${visitMonth} ${visitYear}`,
+                visitFrequency,
+                serviceTopic,
+                serviceChannel,
+                scores,
+                otherTexts,
+                suggestions
+            };
+
+            const existing = getResponses();
+            existing.push(newRecord);
+            saveResponses(existing);
+
+            const sentToCloud = await pushRecordToCloud(newRecord);
+            const detailEl = document.getElementById('thankyou-sync-detail');
+            if (detailEl) {
+                detailEl.textContent = sentToCloud
+                    ? 'ข้อมูลของท่านถูกบันทึกเข้าสู่ระบบส่วนกลางและส่งถึงเจ้าหน้าที่เรียบร้อยแล้ว ขอขอบพระคุณที่สละเวลาประเมินความพึงพอใจ'
+                    : 'สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน ขอขอบพระคุณท่านที่สละเวลาให้ข้อเสนอแนะและประเมินความพึงพอใจ เพื่อการพัฒนาการให้บริการที่ดียิ่งขึ้นต่อไป';
             }
 
-            setSubmitLoading(true);
-
-            try {
-                const { day: visitDay, month: visitMonth, year: visitYear } = getParsedPickerDate();
-                const freqEl = document.querySelector('input[name="visitFrequency"]:checked');
-                const visitFrequency = freqEl ? freqEl.value : 'ครั้งแรก';
-                const serviceTopic = document.getElementById('serviceTopic').value.trim();
-                const serviceChannel = document.getElementById('serviceChannel').value.trim();
-                const suggestions = document.getElementById('suggestions').value.trim();
-
-                const nowMs = Date.now();
-                const newRecord = {
-                    id: nowMs,
-                    createdAtMs: nowMs,
-                    timestamp: new Date(nowMs).toISOString(),
-                    visitDay,
-                    visitMonth,
-                    visitYear,
-                    dateStr: `${visitDay} ${visitMonth} ${visitYear}`,
-                    visitFrequency,
-                    serviceTopic,
-                    serviceChannel,
-                    scores,
-                    otherTexts,
-                    suggestions,
-                    submittedByUid: currentUser.uid
-                };
-
-                await addDoc(getSurveyCollectionRef(), newRecord);
-
-                const modal = document.getElementById('thankyou-modal');
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                resetForm();
-            } catch (err) {
-                console.error('Error submitting survey to Firestore:', err);
-                showToast('เกิดข้อผิดพลาดในการบันทึก', 'ไม่สามารถส่งข้อมูลได้ กรุณาลองใหม่อีกครั้ง', 'error');
-            } finally {
-                setSubmitLoading(false);
-            }
+            const modal = document.getElementById('thankyou-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            resetForm();
         }
 
+        // Reset survey form to default initial values
         function resetForm() {
             document.getElementById('surveyForm').reset();
+            syncFreqDots();
             hideValidationAlert();
-            [5, 10, 15, 18].forEach(qId => onOtherTextInput(qId));
             initDatePicker();
         }
 
+        // Close thank you modal and scroll to top
         function closeModal() {
             const modal = document.getElementById('thankyou-modal');
             modal.classList.add('hidden');
@@ -1770,59 +1512,29 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
+        // Open confirmation modal before clearing all records
         function confirmResetAllData() {
             const modal = document.getElementById('reset-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
 
+        // Close reset confirmation modal
         function closeResetModal() {
             const modal = document.getElementById('reset-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
 
+        // Clear all local and cloud survey records
         async function executeClearAllData() {
-            const confirmBtn = document.getElementById('confirm-reset-btn');
-            const confirmText = document.getElementById('confirm-reset-text');
-            if (confirmBtn) confirmBtn.disabled = true;
-            if (confirmText) confirmText.textContent = 'กำลังลบข้อมูล...';
-
-            try {
-                if (storageMode === 'local') {
-                    writeLocalResponses([]);
-                    closeResetModal();
-                    showToast('ล้างข้อมูลเรียบร้อยแล้ว', 'ลบรายการแบบสำรวจทั้งหมดเรียบร้อยแล้ว');
-                    return;
-                }
-
-                if (!db || !currentUser) return;
-                const recordsToDelete = [...cloudResponses];
-                // Delete in chunks of 400 using writeBatch
-                const chunkSize = 400;
-                for (let i = 0; i < recordsToDelete.length; i += chunkSize) {
-                    const chunk = recordsToDelete.slice(i, i + chunkSize);
-                    const batch = writeBatch(db);
-                    chunk.forEach((rec) => {
-                        if (rec.docId) {
-                            const docRef = doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, rec.docId);
-                            batch.delete(docRef);
-                        }
-                    });
-                    await batch.commit();
-                }
-
-                closeResetModal();
-                showToast('ล้างข้อมูลเรียบร้อยแล้ว', 'ลบรายการแบบสำรวจทั้งหมดออกจากฐานข้อมูลเรียลไทม์แล้ว');
-            } catch (err) {
-                console.error('Error clearing Firestore data:', err);
-                showToast('เกิดข้อผิดพลาดในการลบข้อมูล', 'กรุณาลองใหม่อีกครั้ง', 'error');
-            } finally {
-                if (confirmBtn) confirmBtn.disabled = false;
-                if (confirmText) confirmText.textContent = 'ยืนยันล้างข้อมูล';
-            }
+            saveResponses([]);
+            await clearCloudRecords();
+            closeResetModal();
+            updateDashboard();
         }
 
+        // Prepare print metadata and trigger browser print dialog
         function printMeetingReport() {
             const { periodLabel } = getFilteredResponses();
             const periodEl = document.getElementById('print-period-label');
@@ -1832,7 +1544,7 @@
             window.print();
         }
 
-        // 7. Filtering, Statistics & Dashboard Rendering
+        // Filter stored survey responses by selected Thai month and Buddhist year
         function getFilteredResponses() {
             const all = getResponses();
             const monthEl = document.getElementById('filter-month');
@@ -1861,6 +1573,7 @@
             return { all, filtered, selectedMonth, selectedYear, periodLabel };
         }
 
+        // Map numeric average score (1.00 - 5.00) to Thai satisfaction quality badge
         function getSatisfactionLevelLabel(avg) {
             if (!avg || avg <= 0) {
                 return { text: 'ไม่มีข้อมูล', badgeClass: 'bg-slate-100 text-slate-500 border-slate-200' };
@@ -1880,6 +1593,7 @@
             return { text: 'ไม่พอใจมาก', badgeClass: 'bg-red-50 text-red-800 border-red-200' };
         }
 
+        // Recalculate and render all KPIs, charts, tables, and comment feeds
         function updateDashboard() {
             const { all, filtered: responses, periodLabel } = getFilteredResponses();
 
@@ -1920,14 +1634,12 @@
                 }
             });
 
-            // Visitor frequency breakdown
             const firstPct = totalCount > 0 ? ((firstTimeCount / totalCount) * 100) : 0;
             const repeatPct = totalCount > 0 ? ((repeatCount / totalCount) * 100) : 0;
             document.getElementById('kpi-first-time').textContent = `${firstTimeCount.toLocaleString()} คน (${firstPct.toFixed(0)}%)`;
             document.getElementById('kpi-repeat').textContent = `${repeatCount.toLocaleString()} คน (${repeatPct.toFixed(0)}%)`;
             document.getElementById('bar-first-time').style.width = `${firstPct.toFixed(1)}%`;
 
-            // Dimension averages & overall score
             let totalScoreSum = 0;
             let totalScoreItems = 0;
             const dimLabels = [];
@@ -1955,11 +1667,8 @@
                 emptyNotice.classList.add('hidden');
             }
             renderDimensionChart(dimLabels, dimAverages);
-
-            // Render Yearly 12-Month Breakdown (uses selected year across all 12 months)
             renderYearlyMonthlyBreakdown();
 
-            // Overall KPIs
             const overallAvg = totalScoreItems > 0 ? (totalScoreSum / totalScoreItems) : 0;
             const overallPercent = (overallAvg / 5) * 100;
             const overallLevel = getSatisfactionLevelLabel(overallAvg);
@@ -1968,7 +1677,6 @@
             document.getElementById('kpi-percent').textContent = `${overallPercent.toFixed(1)}%`;
             document.getElementById('kpi-rating-text').textContent = `ระดับ: ${overallLevel.text}`;
 
-            // Render 18-Question Detailed Table
             const tbody = document.getElementById('questions-summary-tbody');
             tbody.innerHTML = '';
 
@@ -2007,7 +1715,6 @@
                 });
             });
 
-            // Render Other Specified Texts (Q5, Q10, Q15, Q18)
             const otherTextsList = document.getElementById('other-texts-list');
             const otherItems = [];
             const otherLabelMap = {
@@ -2048,7 +1755,6 @@
                 `).join('');
             }
 
-            // Render Suggestions List (Part 3)
             const suggestionsList = document.getElementById('suggestions-list');
             const suggestionItems = [...responses]
                 .reverse()
@@ -2069,7 +1775,6 @@
                 `).join('');
             }
 
-            // Render Recent Logs List
             const recentLogsList = document.getElementById('recent-logs-list');
             const recentItems = [...responses].reverse().slice(0, 15);
 
@@ -2096,7 +1801,7 @@
             }
         }
 
-        // Helper: Escape HTML to prevent XSS on user text inputs
+        // Escape special HTML characters before rendering user-submitted strings
         function escapeHtml(str) {
             return String(str)
                 .replace(/&/g, '&amp;')
@@ -2106,7 +1811,7 @@
                 .replace(/'/g, '&#39;');
         }
 
-        // Render 4-Dimension Bar Chart via Chart.js
+        // Render bar chart comparing average scores across the 4 evaluation dimensions
         function renderDimensionChart(labels, dataValues) {
             const canvas = document.getElementById('dimensionBarChart');
             if (!canvas || typeof Chart === 'undefined') return;
@@ -2147,27 +1852,16 @@
                         y: {
                             beginAtZero: true,
                             max: 5,
-                            ticks: {
-                                stepSize: 1,
-                                font: { family: 'Sarabun' }
-                            },
-                            grid: {
-                                color: 'rgba(148, 163, 184, 0.2)'
-                            }
+                            ticks: { stepSize: 1, font: { family: 'Sarabun' } },
+                            grid: { color: 'rgba(148, 163, 184, 0.2)' }
                         },
                         x: {
-                            ticks: {
-                                font: { family: 'Prompt', size: 12 }
-                            },
-                            grid: {
-                                display: false
-                            }
+                            ticks: { font: { family: 'Prompt', size: 12 } },
+                            grid: { display: false }
                         }
                     },
                     plugins: {
-                        legend: {
-                            display: false
-                        },
+                        legend: { display: false },
                         tooltip: {
                             callbacks: {
                                 label: function(context) {
@@ -2180,12 +1874,11 @@
             });
         }
 
-        // Render Yearly 12-Month Breakdown Table & Trend Chart
+        // Aggregate statistics for each Thai month (January - December)
         function getYearlyMonthlyStats() {
             const allResponses = getResponses();
             const yearFilterEl = document.getElementById('filter-year');
             const selectedYear = yearFilterEl ? yearFilterEl.value : 'ALL';
-
             const yearTitle = selectedYear !== 'ALL' ? `ประจำปี พ.ศ. ${selectedYear}` : 'ทุกปี พ.ศ. (รวมทุกปี)';
 
             const monthlyStats = THAI_MONTHS.map(monthName => {
@@ -2233,6 +1926,7 @@
             return { yearTitle, selectedYear, monthlyStats };
         }
 
+        // Render monthly trend chart and full-year monthly table
         function renderYearlyMonthlyBreakdown() {
             const { yearTitle, monthlyStats } = getYearlyMonthlyStats();
             const titleEl = document.getElementById('yearly-overview-title');
@@ -2320,7 +2014,7 @@
             });
         }
 
-        // 8. Export Native Excel Workbook (.xlsx) for Official Meeting Report
+        // Export multi-sheet Excel (.xlsx) workbook using SheetJS
         function exportToExcel() {
             const { filtered: responses, periodLabel, selectedMonth, selectedYear } = getFilteredResponses();
             if (typeof XLSX === 'undefined') {
@@ -2363,7 +2057,6 @@
             const overallPct = (overallAvg / 5) * 100;
             const overallLevel = getSatisfactionLevelLabel(overallAvg).text;
 
-            // --- SHEET 1: Official Meeting Summary Report ---
             const summarySheetData = [
                 ['รายงานสรุปผลการประเมินความพึงพอใจของผู้รับบริการ (สำหรับนำเข้าที่ประชุม)'],
                 ['สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน กรมที่ดิน กระทรวงมหาดไทย'],
@@ -2402,15 +2095,9 @@
 
             const wsSummary = XLSX.utils.aoa_to_sheet(summarySheetData);
             wsSummary['!cols'] = [
-                { wch: 10 },
-                { wch: 68 },
-                { wch: 22 },
-                { wch: 24 },
-                { wch: 16 },
-                { wch: 18 }
+                { wch: 10 }, { wch: 68 }, { wch: 22 }, { wch: 24 }, { wch: 16 }, { wch: 18 }
             ];
 
-            // --- SHEET 2: Yearly 12-Month Breakdown ---
             const { yearTitle, monthlyStats } = getYearlyMonthlyStats();
             const yearlySheetData = [
                 [`สรุปผลการประเมินความพึงพอใจแยกรายเดือนตลอดทั้งปี (${yearTitle})`],
@@ -2420,27 +2107,15 @@
             ];
             monthlyStats.forEach(m => {
                 yearlySheetData.push([
-                    m.month,
-                    m.count,
-                    m.firstTime,
-                    m.repeat,
-                    m.count > 0 ? m.avg : '-',
-                    m.count > 0 ? `${m.pct.toFixed(1)}%` : '-',
-                    m.level.text
+                    m.month, m.count, m.firstTime, m.repeat,
+                    m.count > 0 ? m.avg : '-', m.count > 0 ? `${m.pct.toFixed(1)}%` : '-', m.level.text
                 ]);
             });
             const wsYearly = XLSX.utils.aoa_to_sheet(yearlySheetData);
             wsYearly['!cols'] = [
-                { wch: 18 },
-                { wch: 22 },
-                { wch: 20 },
-                { wch: 22 },
-                { wch: 24 },
-                { wch: 16 },
-                { wch: 18 }
+                { wch: 18 }, { wch: 22 }, { wch: 20 }, { wch: 22 }, { wch: 24 }, { wch: 16 }, { wch: 18 }
             ];
 
-            // --- SHEET 3: Suggestions & Other Specified Details ---
             const feedbackSheetData = [
                 ['ข้อเสนอแนะและรายละเอียดเพิ่มเติมจากผู้รับบริการ'],
                 [`สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน (${periodLabel})`],
@@ -2461,24 +2136,16 @@
                     Object.entries(r.otherTexts).forEach(([qId, txt]) => {
                         if (txt && txt.trim()) {
                             feedbackSheetData.push([
-                                fbIndex++,
-                                r.dateStr || '',
-                                r.serviceTopic || '',
-                                r.serviceChannel || '-',
-                                otherLabelMap[qId] || `ข้อ ${qId}`,
-                                txt.trim()
+                                fbIndex++, r.dateStr || '', r.serviceTopic || '', r.serviceChannel || '-',
+                                otherLabelMap[qId] || `ข้อ ${qId}`, txt.trim()
                             ]);
                         }
                     });
                 }
                 if (r.suggestions && r.suggestions.trim()) {
                     feedbackSheetData.push([
-                        fbIndex++,
-                        r.dateStr || '',
-                        r.serviceTopic || '',
-                        r.serviceChannel || '-',
-                        'ตอนที่ 3 ข้อเสนอแนะอื่น ๆ',
-                        r.suggestions.trim()
+                        fbIndex++, r.dateStr || '', r.serviceTopic || '', r.serviceChannel || '-',
+                        'ตอนที่ 3 ข้อเสนอแนะอื่น ๆ', r.suggestions.trim()
                     ]);
                 }
             });
@@ -2489,27 +2156,13 @@
 
             const wsFeedback = XLSX.utils.aoa_to_sheet(feedbackSheetData);
             wsFeedback['!cols'] = [
-                { wch: 8 },
-                { wch: 18 },
-                { wch: 28 },
-                { wch: 14 },
-                { wch: 34 },
-                { wch: 55 }
+                { wch: 8 }, { wch: 18 }, { wch: 28 }, { wch: 14 }, { wch: 34 }, { wch: 55 }
             ];
 
-            // --- SHEET 4: Raw Individual Responses ---
             const rawHeaders = [
-                'ลำดับ',
-                'วันที่ติดต่อ',
-                'ความถี่ในการมาติดต่อ',
-                'เรื่องที่มาใช้บริการ',
-                'ช่องบริการที่',
+                'ลำดับ', 'วันที่ติดต่อ', 'ความถี่ในการมาติดต่อ', 'เรื่องที่มาใช้บริการ', 'ช่องบริการที่',
                 ...Array.from({ length: 18 }, (_, i) => `ข้อที่ ${i + 1}`),
-                'ระบุเพิ่มเติม ข้อ 5',
-                'ระบุเพิ่มเติม ข้อ 10',
-                'ระบุเพิ่มเติม ข้อ 15',
-                'ระบุเพิ่มเติม ข้อ 18',
-                'ข้อเสนอแนะอื่น ๆ'
+                'ระบุเพิ่มเติม ข้อ 5', 'ระบุเพิ่มเติม ข้อ 10', 'ระบุเพิ่มเติม ข้อ 15', 'ระบุเพิ่มเติม ข้อ 18', 'ข้อเสนอแนะอื่น ๆ'
             ];
 
             const rawRows = responses.map((r, idx) => {
@@ -2519,33 +2172,16 @@
                 });
                 const oTexts = r.otherTexts || {};
                 return [
-                    idx + 1,
-                    r.dateStr || '',
-                    r.visitFrequency || '',
-                    r.serviceTopic || '',
-                    r.serviceChannel || '',
-                    ...scoreCols,
-                    oTexts[5] || '',
-                    oTexts[10] || '',
-                    oTexts[15] || '',
-                    oTexts[18] || '',
-                    r.suggestions || ''
+                    idx + 1, r.dateStr || '', r.visitFrequency || '', r.serviceTopic || '', r.serviceChannel || '',
+                    ...scoreCols, oTexts[5] || '', oTexts[10] || '', oTexts[15] || '', oTexts[18] || '', r.suggestions || ''
                 ];
             });
 
             const wsRaw = XLSX.utils.aoa_to_sheet([rawHeaders, ...rawRows]);
             wsRaw['!cols'] = [
-                { wch: 8 },
-                { wch: 18 },
-                { wch: 20 },
-                { wch: 28 },
-                { wch: 14 },
+                { wch: 8 }, { wch: 18 }, { wch: 20 }, { wch: 28 }, { wch: 14 },
                 ...Array.from({ length: 18 }, () => ({ wch: 9 })),
-                { wch: 25 },
-                { wch: 25 },
-                { wch: 25 },
-                { wch: 25 },
-                { wch: 40 }
+                { wch: 25 }, { wch: 25 }, { wch: 25 }, { wch: 25 }, { wch: 40 }
             ];
 
             const wb = XLSX.utils.book_new();
@@ -2560,26 +2196,15 @@
             XLSX.writeFile(wb, `รายงานสรุปผลสำรวจความพึงพอใจ_สนง_ที่ดิน_บางเขน${periodSuffix}.xlsx`);
         }
 
-        // Export Data to CSV (with UTF-8 BOM for Thai Excel compatibility)
+        // Export UTF-8 CSV file with BOM for spreadsheet compatibility
         function exportToCSV() {
             const { filtered: responses, selectedMonth, selectedYear } = getFilteredResponses();
-            if (responses.length === 0) {
-                showToast('ไม่มีข้อมูลสำหรับส่งออก', 'ยังไม่มีรายการแบบสำรวจในช่วงเวลาที่เลือก', 'error');
-                return;
-            }
+            if (responses.length === 0) return;
 
             const headers = [
-                'ลำดับ',
-                'วันที่ติดต่อ',
-                'ความถี่ในการมาติดต่อ',
-                'เรื่องที่มาใช้บริการ',
-                'ช่องบริการที่',
+                'ลำดับ', 'วันที่ติดต่อ', 'ความถี่ในการมาติดต่อ', 'เรื่องที่มาใช้บริการ', 'ช่องบริการที่',
                 ...Array.from({ length: 18 }, (_, i) => `ข้อที่ ${i + 1}`),
-                'ระบุเพิ่มเติม ข้อ 5',
-                'ระบุเพิ่มเติม ข้อ 10',
-                'ระบุเพิ่มเติม ข้อ 15',
-                'ระบุเพิ่มเติม ข้อ 18',
-                'ข้อเสนอแนะอื่น ๆ'
+                'ระบุเพิ่มเติม ข้อ 5', 'ระบุเพิ่มเติม ข้อ 10', 'ระบุเพิ่มเติม ข้อ 15', 'ระบุเพิ่มเติม ข้อ 18', 'ข้อเสนอแนะอื่น ๆ'
             ];
 
             const rows = responses.map((r, idx) => {
@@ -2587,20 +2212,10 @@
                     const val = r.scores ? r.scores[i + 1] : '';
                     return val !== undefined ? val : '';
                 });
-
                 const oTexts = r.otherTexts || {};
                 return [
-                    idx + 1,
-                    r.dateStr || '',
-                    r.visitFrequency || '',
-                    r.serviceTopic || '',
-                    r.serviceChannel || '',
-                    ...scoreCols,
-                    oTexts[5] || '',
-                    oTexts[10] || '',
-                    oTexts[15] || '',
-                    oTexts[18] || '',
-                    r.suggestions || ''
+                    idx + 1, r.dateStr || '', r.visitFrequency || '', r.serviceTopic || '', r.serviceChannel || '',
+                    ...scoreCols, oTexts[5] || '', oTexts[10] || '', oTexts[15] || '', oTexts[18] || '', r.suggestions || ''
                 ].map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',');
             });
 
@@ -2619,39 +2234,6 @@
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
         }
-
-        // Expose functions to global window scope for inline HTML event handlers
-        window.switchTab = switchTab;
-        window.requestOfficerAccess = requestOfficerAccess;
-        window.closePasswordModal = closePasswordModal;
-        window.verifyOfficerPassword = verifyOfficerPassword;
-        window.lockOfficerMode = lockOfficerMode;
-        window.toggleThaiCalendar = toggleThaiCalendar;
-        window.closeThaiCalendar = closeThaiCalendar;
-        window.selectTodayInCalendar = selectTodayInCalendar;
-        window.changeCalendarMonth = changeCalendarMonth;
-        window.onCalendarHeaderChange = onCalendarHeaderChange;
-        window.onPickCalendarDay = onPickCalendarDay;
-        window.setTopic = setTopic;
-        window.onOtherTextInput = onOtherTextInput;
-        window.hideValidationAlert = hideValidationAlert;
-        window.handleFormSubmit = handleFormSubmit;
-        window.resetForm = resetForm;
-        window.closeModal = closeModal;
-        window.confirmResetAllData = confirmResetAllData;
-        window.closeResetModal = closeResetModal;
-        window.executeClearAllData = executeClearAllData;
-        window.printMeetingReport = printMeetingReport;
-        window.updateDashboard = updateDashboard;
-        window.selectCurrentMonthFilter = selectCurrentMonthFilter;
-        window.selectCurrentYearFilter = selectCurrentYearFilter;
-        window.resetPeriodFilter = resetPeriodFilter;
-        window.exportToExcel = exportToExcel;
-        window.exportToCSV = exportToCSV;
-        window.openCloudConfigModal = openCloudConfigModal;
-        window.closeCloudConfigModal = closeCloudConfigModal;
-        window.saveCustomFirebaseConfig = saveCustomFirebaseConfig;
-        window.useBrowserRealtimeMode = useBrowserRealtimeMode;
     </script>
 </body>
 </html>
