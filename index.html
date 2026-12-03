@@ -156,11 +156,14 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <p class="text-gold-400 text-xs sm:text-sm font-medium tracking-wide font-display">กรมที่ดิน กระทรวงมหาดไทย</p>
                             <!-- Real-time Connection Status Pill -->
-                            <span id="header-conn-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-navy-950/80 border border-navy-600 text-[11px] font-display text-amber-300">
+                            <button type="button" id="header-conn-badge" onclick="openCloudConfigModal()" title="คลิกเพื่อตั้งค่าการเชื่อมต่อฐานข้อมูล" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-navy-950/80 hover:bg-navy-900 border border-navy-600 text-[11px] font-display text-amber-300 transition cursor-pointer">
                                 <span id="header-conn-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                                 <span id="header-conn-text">กำลังเชื่อมต่อฐานข้อมูล...</span>
-                            </span>
+                            </button>
                         </div>
+                        <h1 class="text-base sm:text-xl font-bold font-display leading-tight text-white mt-0.5">สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน</h1>
+                        <p class="text-navy-200 text-xs hidden sm:block">ระบบประเมินความพึงพอใจและรับฟังความคิดเห็นของผู้รับบริการ</p>
+                    </div>
                         <h1 class="text-base sm:text-xl font-bold font-display leading-tight text-white mt-0.5">สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน</h1>
                         <p class="text-navy-200 text-xs hidden sm:block">ระบบประเมินความพึงพอใจและรับฟังความคิดเห็นของผู้รับบริการ (Real-time Cloud)</p>
                     </div>
@@ -476,6 +479,10 @@
                         <p class="text-sm text-slate-500">สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2.5">
+                        <button onclick="openCloudConfigModal()" class="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-display font-medium text-sm transition flex items-center gap-1.5">
+                            <i data-lucide="database" class="w-4 h-4 text-amber-700"></i>
+                            <span>ตั้งค่าฐานข้อมูล</span>
+                        </button>
                         <button onclick="printMeetingReport()" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-display font-medium text-sm shadow-sm border border-gold-400/60 transition flex items-center gap-2">
                             <i data-lucide="printer" class="w-4 h-4 text-gold-400"></i>
                             พิมพ์รายงานเข้าที่ประชุม
@@ -786,7 +793,7 @@
                 <i data-lucide="alert-triangle" class="w-6 h-6"></i>
             </div>
             <h3 class="text-lg font-bold font-display text-slate-900">ยืนยันการล้างข้อมูลทั้งหมด?</h3>
-            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 mb-5">ข้อมูลแบบสำรวจที่บันทึกไว้ในฐานข้อมูลคลาวด์ทั้งหมดจะถูกลบออกอย่างถาวร และรีเซ็ตเป็น 0 รายการ</p>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 mb-5">ข้อมูลแบบสำรวจที่บันทึกไว้ทั้งหมดจะถูกลบออกอย่างถาวร และรีเซ็ตเป็น 0 รายการ</p>
             <div class="flex gap-2.5">
                 <button type="button" id="cancel-reset-btn" onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-display font-medium">ยกเลิก</button>
                 <button type="button" id="confirm-reset-btn" onclick="executeClearAllData()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-display font-semibold shadow flex items-center justify-center gap-1.5">
@@ -796,7 +803,37 @@
         </div>
     </div>
 
-    <!-- Application Logic with Firebase Firestore Real-time Sync -->
+    <!-- Cloud / GitHub Storage Config Modal -->
+    <div id="cloud-config-modal" class="fixed inset-0 bg-navy-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border-t-4 border-gold-500 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-lg font-bold font-display text-navy-900">ตั้งค่าการเชื่อมต่อฐานข้อมูล (สำหรับ GitHub)</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">หากวาง Firebase Config (JSON) ข้อมูลจะซิงค์ข้ามอุปกรณ์ผ่าน Cloud หรือใช้โหมดบันทึกในเบราว์เซอร์ได้ทันที</p>
+                </div>
+                <button type="button" onclick="closeCloudConfigModal()" class="text-slate-400 hover:text-slate-700">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div>
+                <label for="firebase-config-json-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Firebase Config JSON (ถ้ามี)</label>
+                <textarea id="firebase-config-json-input" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono text-slate-800 focus:border-navy-800 outline-none"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <button type="button" onclick="useBrowserRealtimeMode()" class="px-4 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs sm:text-sm font-display font-medium transition">
+                    ใช้โหมดบันทึกในเครื่อง (Real-time ทันที)
+                </button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeCloudConfigModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-display font-medium">ยกเลิก</button>
+                    <button type="button" onclick="saveCustomFirebaseConfig()" class="px-5 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-xs sm:text-sm font-display font-semibold shadow transition">บันทึกและเชื่อมต่อ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic with Firebase Firestore Real-time Sync + Local Real-time Fallback -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -863,6 +900,9 @@
 
         const OFFICER_PASSCODE = '@bangkhen';
         const COLLECTION_NAME = 'bangkhen_land_survey_responses';
+        const CUSTOM_FB_CONFIG_KEY = 'bangkhen_custom_firebase_config_v1';
+        const LOCAL_STORAGE_KEY = 'bangkhen_land_survey_local_v1';
+        const BROADCAST_CHANNEL_NAME = 'bangkhen_land_survey_rt_channel';
 
         // Application State
         let isOfficerUnlocked = false;
@@ -871,7 +911,8 @@
         let calViewYear = new Date().getFullYear();
         let calViewMonth = new Date().getMonth();
 
-        // Cloud Firestore State
+        // Storage & Real-time State ('firestore' | 'local')
+        let storageMode = 'local';
         let db = null;
         let auth = null;
         let currentUser = null;
@@ -879,11 +920,7 @@
         let cloudResponses = [];
         let isSubmitting = false;
         let unsubscribeSnapshot = null;
-
-        // Toast Helper (Replaces alert)
-        let toastTimeout = null;
-        function showToast(title, message, type = 'success') {
-            const toast = document.getElementById('system-toast');
+        let broadcastChannel = null;
             const titleEl = document.getElementById('toast-title');
             const msgEl = document.getElementById('toast-message');
             const iconWrap = document.getElementById('toast-icon-wrap');
@@ -920,18 +957,189 @@
             const dashText = document.getElementById('dashboard-rt-text');
 
             if (status === 'connected') {
-                if (badge) badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-400/50 text-[11px] font-display text-emerald-300';
+                if (badge) badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-400/50 text-[11px] font-display text-emerald-300 transition cursor-pointer';
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
                 if (text) text.textContent = 'เชื่อมต่อฐานข้อมูล Real-time ออนไลน์';
                 if (dashDot) dashDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping';
                 if (dashText) dashText.textContent = 'เชื่อมต่อฐานข้อมูล Real-time ออนไลน์';
+            } else if (status === 'local_ready') {
+                if (badge) badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-[11px] font-display text-emerald-200 transition cursor-pointer';
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                if (text) text.textContent = 'พร้อมใช้งาน (Real-time ในเครื่อง)';
+                if (dashDot) dashDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                if (dashText) dashText.textContent = 'ซิงค์ข้อมูล Real-time ในเบราว์เซอร์พร้อมใช้งาน';
             } else if (status === 'error') {
-                if (badge) badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-950/90 border border-red-400/50 text-[11px] font-display text-red-300';
-                if (dot) dot.className = 'w-2 h-2 rounded-full bg-red-400';
-                if (text) text.textContent = 'การเชื่อมต่อขัดข้อง';
-                if (dashDot) dashDot.className = 'w-2 h-2 rounded-full bg-red-500';
-                if (dashText) dashText.textContent = 'ไม่สามารถเชื่อมต่อฐานข้อมูลได้';
+                if (badge) badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-950/90 hover:bg-amber-900 border border-amber-400/60 text-[11px] font-display text-amber-200 transition cursor-pointer';
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                if (text) text.textContent = 'คลิกเพื่อตั้งค่าฐานข้อมูล';
+                if (dashDot) dashDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                if (dashText) dashText.textContent = 'โหมดบันทึกในเครื่อง (ยังไม่ได้เชื่อมต่อ Firebase Cloud)';
             }
+        }
+
+        function readLocalResponses() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function writeLocalResponses(list) {
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
+            cloudResponses = [...list].sort((a, b) => (a.createdAtMs || a.id || 0) - (b.createdAtMs || b.id || 0));
+            if (broadcastChannel) {
+                try {
+                    broadcastChannel.postMessage({ type: 'SURVEY_UPDATED', at: Date.now() });
+                } catch (e) {}
+            }
+            if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
+                updateDashboard();
+            }
+        }
+
+        function enableLocalRealtimeMode(notifyUser = false) {
+            storageMode = 'local';
+            if (typeof unsubscribeSnapshot === 'function') {
+                unsubscribeSnapshot();
+                unsubscribeSnapshot = null;
+            }
+            cloudResponses = readLocalResponses().sort((a, b) => (a.createdAtMs || a.id || 0) - (b.createdAtMs || b.id || 0));
+            setConnectionStatus('local_ready');
+
+            if (!broadcastChannel && typeof BroadcastChannel !== 'undefined') {
+                broadcastChannel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
+                broadcastChannel.onmessage = (event) => {
+                    if (event.data && event.data.type === 'SURVEY_UPDATED') {
+                        const prevLen = cloudResponses.length;
+                        cloudResponses = readLocalResponses().sort((a, b) => (a.createdAtMs || a.id || 0) - (b.createdAtMs || b.id || 0));
+                        if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
+                            updateDashboard();
+                            if (cloudResponses.length > prevLen && prevLen > 0) {
+                                showToast('มีข้อมูลประเมินใหม่เข้ามา', `อัปเดตผลรวมเป็น ${cloudResponses.length.toLocaleString()} รายการแล้ว`);
+                            }
+                        }
+                    }
+                };
+            }
+
+            window.addEventListener('storage', (e) => {
+                if (e.key === LOCAL_STORAGE_KEY && storageMode === 'local') {
+                    cloudResponses = readLocalResponses().sort((a, b) => (a.createdAtMs || a.id || 0) - (b.createdAtMs || b.id || 0));
+                    if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
+                        updateDashboard();
+                    }
+                }
+            });
+
+            if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
+                updateDashboard();
+            }
+            if (notifyUser) {
+                showToast('เปิดใช้งานโหมดบันทึกในเครื่องแล้ว', 'สามารถส่งแบบสำรวจและดูผลแบบ Real-time ได้ทันที');
+            }
+        }
+
+        function resolveFirebaseConfig() {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try {
+                    return JSON.parse(__firebase_config);
+                } catch (e) {}
+            }
+            const savedCustom = localStorage.getItem(CUSTOM_FB_CONFIG_KEY);
+            if (savedCustom) {
+                try {
+                    return JSON.parse(savedCustom);
+                } catch (e) {}
+            }
+            return null;
+        }
+
+        // Initialize Firebase Cloud & Real-time Listener (with seamless fallback to local real-time mode on GitHub)
+        async function initCloudDatabase() {
+            try {
+                appId = typeof __app_id !== 'undefined' ? __app_id : 'bangkhen-land-github';
+                const firebaseConfig = resolveFirebaseConfig();
+
+                if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) {
+                    enableLocalRealtimeMode(false);
+                    return;
+                }
+
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (user) {
+                        storageMode = 'firestore';
+                        if (!unsubscribeSnapshot) {
+                            attachRealtimeSurveyListener();
+                        }
+                    }
+                });
+            } catch (err) {
+                console.warn('Cloud initialization fallback to local mode:', err);
+                enableLocalRealtimeMode(false);
+            }
+        }
+
+        function openCloudConfigModal() {
+            const modal = document.getElementById('cloud-config-modal');
+            const textarea = document.getElementById('firebase-config-json-input');
+            const savedCustom = localStorage.getItem(CUSTOM_FB_CONFIG_KEY) || '';
+            if (textarea) textarea.value = savedCustom;
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function closeCloudConfigModal() {
+            const modal = document.getElementById('cloud-config-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function saveCustomFirebaseConfig() {
+            const textarea = document.getElementById('firebase-config-json-input');
+            const raw = textarea ? textarea.value.trim() : '';
+            if (!raw) {
+                showToast('กรุณากรอกข้อมูล JSON', 'หรือกดปุ่ม "ใช้โหมดบันทึกในเครื่อง" เพื่อใช้งานทันที', 'error');
+                return;
+            }
+            try {
+                const parsed = JSON.parse(raw);
+                if (!parsed.apiKey || !parsed.projectId) {
+                    showToast('รูปแบบ Config ไม่ครบถ้วน', 'ต้องมีค่า apiKey และ projectId', 'error');
+                    return;
+                }
+                localStorage.setItem(CUSTOM_FB_CONFIG_KEY, JSON.stringify(parsed));
+                closeCloudConfigModal();
+                initCloudDatabase();
+                showToast('บันทึกการตั้งค่าฐานข้อมูลแล้ว', 'กำลังเชื่อมต่อกับ Firebase Cloud...');
+            } catch (err) {
+                showToast('รูปแบบ JSON ไม่ถูกต้อง', 'กรุณาตรวจสอบเครื่องหมายจุลภาคและเครื่องหมายคำพูด', 'error');
+            }
+        }
+
+        function useBrowserRealtimeMode() {
+            localStorage.removeItem(CUSTOM_FB_CONFIG_KEY);
+            closeCloudConfigModal();
+            enableLocalRealtimeMode(true);
+        }
         }
 
         // Initialize Firebase Cloud & Real-time Listener
@@ -1456,47 +1664,47 @@
             hideValidationAlert();
 
             const scores = {};
-            const otherTexts = {};
-            let missingQuestionId = null;
-            let missingReason = '';
+            if (storageMode === 'local') {
+                setSubmitLoading(true);
+                try {
+                    const { day: visitDay, month: visitMonth, year: visitYear } = getParsedPickerDate();
+                    const freqEl = document.querySelector('input[name="visitFrequency"]:checked');
+                    const visitFrequency = freqEl ? freqEl.value : 'ครั้งแรก';
+                    const serviceTopic = document.getElementById('serviceTopic').value.trim();
+                    const serviceChannel = document.getElementById('serviceChannel').value.trim();
+                    const suggestions = document.getElementById('suggestions').value.trim();
 
-            SURVEY_SECTIONS.forEach(sec => {
-                sec.questions.forEach(q => {
-                    const checked = document.querySelector(`input[name="q_${q.id}"]:checked`);
+                    const nowMs = Date.now();
+                    const newRecord = {
+                        id: nowMs,
+                        createdAtMs: nowMs,
+                        timestamp: new Date(nowMs).toISOString(),
+                        visitDay,
+                        visitMonth,
+                        visitYear,
+                        dateStr: `${visitDay} ${visitMonth} ${visitYear}`,
+                        visitFrequency,
+                        serviceTopic,
+                        serviceChannel,
+                        scores,
+                        otherTexts,
+                        suggestions,
+                        submittedByUid: 'local-browser-user'
+                    };
 
-                    if (q.isOther) {
-                        const txtEl = document.getElementById(`other_text_${q.id}`);
-                        const trimmedTxt = txtEl ? txtEl.value.trim() : '';
-                        if (trimmedTxt.length > 0) {
-                            otherTexts[q.id] = trimmedTxt;
-                            if (checked) {
-                                scores[q.id] = parseInt(checked.value, 10);
-                            } else if (missingQuestionId === null) {
-                                missingQuestionId = q.id;
-                                missingReason = `กรุณาเลือกระดับความพึงพอใจในข้อที่ ${q.id} (เนื่องจากท่านได้ระบุรายละเอียดเพิ่มเติมไว้)`;
-                            }
-                        }
-                    } else {
-                        if (checked) {
-                            scores[q.id] = parseInt(checked.value, 10);
-                        } else if (missingQuestionId === null) {
-                            missingQuestionId = q.id;
-                            missingReason = `กรุณาเลือกระดับความพึงพอใจในข้อที่ ${q.id} ก่อนส่งแบบสำรวจ`;
-                        }
-                    }
-                });
-            });
+                    const currentList = readLocalResponses();
+                    currentList.push(newRecord);
+                    writeLocalResponses(currentList);
 
-            if (missingQuestionId !== null) {
-                const alertBox = document.getElementById('validation-alert');
-                const msgBox = document.getElementById('validation-message');
-                msgBox.textContent = missingReason;
-                alertBox.classList.remove('hidden');
-                const targetRow = document.getElementById(`question-row-${missingQuestionId}`);
-                if (targetRow) {
-                    targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    targetRow.classList.add('bg-red-50');
-                    setTimeout(() => targetRow.classList.remove('bg-red-50'), 2000);
+                    const modal = document.getElementById('thankyou-modal');
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                    resetForm();
+                } catch (err) {
+                    console.error('Local save error:', err);
+                    showToast('เกิดข้อผิดพลาดในการบันทึก', 'กรุณาลองใหม่อีกครั้ง', 'error');
+                } finally {
+                    setSubmitLoading(false);
                 }
                 return;
             }
@@ -1575,13 +1783,20 @@
         }
 
         async function executeClearAllData() {
-            if (!db || !currentUser) return;
             const confirmBtn = document.getElementById('confirm-reset-btn');
             const confirmText = document.getElementById('confirm-reset-text');
             if (confirmBtn) confirmBtn.disabled = true;
             if (confirmText) confirmText.textContent = 'กำลังลบข้อมูล...';
 
             try {
+                if (storageMode === 'local') {
+                    writeLocalResponses([]);
+                    closeResetModal();
+                    showToast('ล้างข้อมูลเรียบร้อยแล้ว', 'ลบรายการแบบสำรวจทั้งหมดเรียบร้อยแล้ว');
+                    return;
+                }
+
+                if (!db || !currentUser) return;
                 const recordsToDelete = [...cloudResponses];
                 // Delete in chunks of 400 using writeBatch
                 const chunkSize = 400;
@@ -2433,6 +2648,10 @@
         window.resetPeriodFilter = resetPeriodFilter;
         window.exportToExcel = exportToExcel;
         window.exportToCSV = exportToCSV;
+        window.openCloudConfigModal = openCloudConfigModal;
+        window.closeCloudConfigModal = closeCloudConfigModal;
+        window.saveCustomFirebaseConfig = saveCustomFirebaseConfig;
+        window.useBrowserRealtimeMode = useBrowserRealtimeMode;
     </script>
 </body>
 </html>
