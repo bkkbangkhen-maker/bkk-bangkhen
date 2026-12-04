@@ -888,11 +888,74 @@
         let calViewMonth = new Date().getMonth();
 
         // Cloud Database State (Google Sheets via Apps Script)
+        const LOCAL_BACKUP_KEY = 'bangkhen_land_survey_cloud_backup_v1';
         let isCloudReady = false;
-        let cloudResponses = [];
+        let cloudResponses = loadLocalBackup();
         let realtimePollTimer = null;
 
-        // Fetch all responses from Google Sheets via Apps Script
+        function loadLocalBackup() {
+            try {
+                const raw = localStorage.getItem(LOCAL_BACKUP_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveLocalBackup(records) {
+            try {
+                localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(records));
+            } catch (e) {
+                // Ignore storage quota errors
+            }
+        }
+
+        // JSONP helper to bypass strict CORS restrictions on Google Apps Script GET requests
+        function fetchViaJsonp(url, timeoutMs = 8000) {
+            return new Promise((resolve, reject) => {
+                const callbackName = 'gsCallback_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+                const script = document.createElement('script');
+                let settled = false;
+
+                const cleanup = () => {
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                    try { delete window[callbackName]; } catch (e) { window[callbackName] = undefined; }
+                };
+
+                const timer = setTimeout(() => {
+                    if (!settled) {
+                        settled = true;
+                        cleanup();
+                        reject(new Error('JSONP timeout'));
+                    }
+                }, timeoutMs);
+
+                window[callbackName] = (data) => {
+                    if (!settled) {
+                        settled = true;
+                        clearTimeout(timer);
+                        cleanup();
+                        resolve(data);
+                    }
+                };
+
+                script.onerror = () => {
+                    if (!settled) {
+                        settled = true;
+                        clearTimeout(timer);
+                        cleanup();
+                        reject(new Error('JSONP script load failed'));
+                    }
+                };
+
+                const sep = url.includes('?') ? '&' : '?';
+                script.src = `${url}${sep}callback=${callbackName}&_t=${Date.now()}`;
+                document.head.appendChild(script);
+            });
+        }
+
+        // Fetch all responses from Google Sheets via Apps Script (supports both JSON & JSONP)
         async function fetchCloudResponses(silent = false) {
             if (!GOOGLE_SCRIPT_URL) {
                 updateCloudStatusUI(false, 'ไม่พบลิงก์ Google Apps Script');
@@ -901,24 +964,43 @@
             if (!silent) {
                 updateCloudStatusUI(null, 'กำลังซิงค์ข้อมูลจาก Google Sheets...');
             }
+
+            let result = null;
             try {
+                // Attempt 1: Standard CORS fetch (works when Apps Script is deployed as "Anyone")
                 const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=read&_t=${Date.now()}`, {
                     method: 'GET',
                     redirect: 'follow'
                 });
-                const result = await res.json();
-                const rawList = Array.isArray(result) ? result : (Array.isArray(result.data) ? result.data : []);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                result = await res.json();
+            } catch (fetchErr) {
+                // Attempt 2: Fallback to JSONP (bypasses CORS in sandboxed/blob preview iframes)
+                try {
+                    result = await fetchViaJsonp(`${GOOGLE_SCRIPT_URL}?action=read`);
+                } catch (jsonpErr) {
+                    isCloudReady = true;
+                    updateCloudStatusUI(false, 'พร้อมส่งข้อมูลเข้า Google Sheets (โหมดออฟไลน์/สำรอง)');
+                    if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
+                        updateDashboard();
+                    }
+                    return;
+                }
+            }
+
+            try {
+                const rawList = Array.isArray(result) ? result : (Array.isArray(result?.data) ? result.data : []);
                 const normalized = rawList.map(item => normalizeRecordFromSheet(item));
                 normalized.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
                 cloudResponses = normalized;
+                saveLocalBackup(normalized);
                 isCloudReady = true;
                 updateCloudStatusUI(true, 'เชื่อมต่อ Google Sheets ออนไลน์ (Real-time)');
                 if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
                     updateDashboard();
                 }
-            } catch (err) {
-                console.error('Google Sheets fetch error:', err);
-                isCloudReady = true; // Allow submission fallback even if read CORS/format differs
+            } catch (parseErr) {
+                isCloudReady = true;
                 updateCloudStatusUI(false, 'เชื่อมต่อ Google Sheets (พร้อมส่งข้อมูล)');
             }
         }
@@ -1553,6 +1635,7 @@
 
                 // Optimistically add to local state & refresh from Google Sheets
                 cloudResponses.push(normalizeRecordFromSheet(newRecord));
+                saveLocalBackup(cloudResponses);
                 setTimeout(() => fetchCloudResponses(true), 1500);
 
                 const modal = document.getElementById('thankyou-modal');
@@ -1614,6 +1697,7 @@
                     body: JSON.stringify({ action: 'clear' })
                 });
                 cloudResponses = [];
+                saveLocalBackup([]);
                 updateDashboard();
                 setTimeout(() => fetchCloudResponses(true), 1500);
                 closeResetModal();
