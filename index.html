@@ -16,7 +16,9 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- SheetJS (XLSX) for Native Excel (.xlsx) Export -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-
+    <!-- QRCode.js for Service Counter QR Code Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
     <script>
         tailwind.config = {
             theme: {
@@ -27,14 +29,14 @@
                     },
                     colors: {
                         navy: {
-                            50: '#ecfdf5',
-                            100: '#d1fae5',
-                            200: '#a7f3d0',
-                            300: '#6ee7b7',
-                            400: '#34d399',
-                            600: '#059669',
-                            700: '#047857',
-                            800: '#065f46',
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            300: '#86efac',
+                            400: '#4ade80',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
                             900: '#064e3b',
                             950: '#022c22',
                         },
@@ -42,9 +44,9 @@
                             50: '#fefce8',
                             100: '#fef9c3',
                             300: '#fde047',
-                            400: '#eab308',
-                            500: '#ca8a04',
-                            600: '#a16207',
+                            400: '#facc15',
+                            500: '#d4af37',
+                            600: '#ca8a04',
                         }
                     }
                 }
@@ -56,39 +58,25 @@
             background-color: #f2f8f5;
             color: #1e293b;
         }
-        /* Custom Radio Button Styling for Likert Scale */
         .rating-radio:checked + .rating-label {
-            background-color: #065f46;
+            background-color: #064e3b;
             color: #ffffff;
-            border-color: #eab308;
-            transform: scale(1.04);
-            box-shadow: 0 4px 10px rgba(6, 95, 70, 0.25);
+            border-color: #d4af37;
+            box-shadow: 0 4px 10px -1px rgba(6, 78, 59, 0.35);
+            transform: translateY(-1px);
         }
         .rating-radio:checked + .rating-label .rating-score {
-            color: #fef9c3;
+            color: #facc15;
         }
-        /* Smooth transitions */
+        input[type="radio"]:checked + div .check-dot {
+            opacity: 1 !important;
+        }
         .fade-in {
-            animation: fadeIn 0.35s ease-in-out;
+            animation: fadeIn 0.25s ease-in-out;
         }
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(8px); }
+            from { opacity: 0; transform: translateY(4px); }
             to { opacity: 1; transform: translateY(0); }
-        }
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #94a3b8;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #64748b;
         }
         /* Print Styles for Official Meeting Report */
         @media print {
@@ -101,7 +89,7 @@
                 color: #0f172a !important;
                 font-size: 11pt;
             }
-            header, footer, #view-survey, .no-print, #thankyou-modal, #password-modal, #reset-modal {
+            header, footer, #view-survey, .no-print, #thankyou-modal, #password-modal, #reset-modal, #qr-modal {
                 display: none !important;
             }
             #view-dashboard {
@@ -159,15 +147,15 @@
                     </div>
                 </div>
 
-                <!-- Navigation Switcher Tabs (Officer button displays lock icon + "เจ้าหน้าที่" only, no respondent count) -->
+                <!-- Navigation Switcher Tabs -->
                 <nav class="flex bg-navy-950/60 p-1 rounded-xl border border-navy-700/80 self-start md:self-auto w-full md:w-auto">
-                    <button id="tab-survey" type="button" onclick="switchTab('survey')" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all bg-gold-500 text-navy-950 shadow">
+                    <button id="tab-survey" onclick="switchTab('survey')" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all bg-gold-500 text-navy-950 shadow">
                         <i data-lucide="clipboard-edit" class="w-4 h-4"></i>
                         <span>ทำแบบสำรวจ</span>
                     </button>
-                    <button id="tab-dashboard" type="button" onclick="requestOfficerAccess()" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all text-navy-100 hover:text-white hover:bg-navy-800/60">
+                    <button id="tab-dashboard" onclick="requestOfficerAccess()" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all text-navy-100 hover:text-white hover:bg-navy-800/60">
                         <i id="dashboard-lock-icon" data-lucide="lock" class="w-4 h-4 text-gold-400"></i>
-                        <span>เจ้าหน้าที่</span>
+                        <span>สำหรับเจ้าหน้าที่</span>
                     </button>
                 </nav>
             </div>
@@ -197,7 +185,7 @@
             </div>
 
             <form id="surveyForm" onsubmit="handleFormSubmit(event)" class="space-y-6">
-
+                
                 <!-- PART 1: Service User Information -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
                     <div class="flex items-center gap-3 pb-4 mb-5 border-b border-slate-200">
@@ -206,7 +194,7 @@
                     </div>
 
                     <div class="space-y-6">
-                        <!-- Date of Visit (Interactive Thai Buddhist Calendar) -->
+                        <!-- Date of Visit (Beautiful Interactive Thai Buddhist Calendar) -->
                         <div class="bg-gradient-to-r from-emerald-50/80 via-white to-gold-50/40 p-4 sm:p-5 rounded-2xl border border-emerald-200/80 shadow-sm relative">
                             <label class="block text-sm sm:text-base font-semibold text-navy-900 mb-3 flex items-center gap-2">
                                 <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
@@ -218,6 +206,7 @@
                             <input type="hidden" id="visitDatePicker" name="visitDatePicker" required>
 
                             <div class="flex flex-col sm:flex-row sm:items-center gap-3 max-w-xl relative">
+                                <!-- Interactive Calendar Trigger Button -->
                                 <button type="button" id="calendar-trigger-btn" onclick="toggleThaiCalendar()" class="w-full sm:w-auto min-w-[270px] flex items-center justify-between gap-3 bg-white hover:bg-emerald-50/60 border-2 border-emerald-600/40 hover:border-emerald-700 rounded-xl px-4 py-3 text-left shadow-sm transition-all group focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
                                     <div class="flex items-center gap-3">
                                         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-navy-800 to-navy-900 text-gold-400 flex flex-col items-center justify-center shadow-sm flex-shrink-0 border border-gold-400/40">
@@ -232,12 +221,15 @@
                                     <i data-lucide="chevron-down" id="cal-chevron" class="w-5 h-5 text-emerald-700 transition-transform duration-200"></i>
                                 </button>
 
+                                <!-- Quick Today Shortcut Button -->
                                 <button type="button" onclick="selectTodayInCalendar()" class="w-fit inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-display font-medium shadow-sm transition">
                                     <i data-lucide="calendar-check" class="w-4 h-4 text-gold-300"></i>
                                     <span>เลือกวันนี้</span>
                                 </button>
 
+                                <!-- Custom Thai Calendar Popover -->
                                 <div id="thai-calendar-popover" class="hidden absolute left-0 top-full mt-2 z-30 w-80 sm:w-[340px] bg-white rounded-2xl shadow-2xl border border-emerald-200 overflow-hidden fade-in">
+                                    <!-- Calendar Header -->
                                     <div class="bg-gradient-to-r from-navy-900 via-navy-800 to-navy-900 text-white px-4 py-3.5 border-b-2 border-gold-500 flex items-center justify-between">
                                         <button type="button" onclick="changeCalendarMonth(-1)" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-gold-300 transition" title="เดือนก่อนหน้า">
                                             <i data-lucide="chevron-left" class="w-5 h-5"></i>
@@ -251,6 +243,7 @@
                                         </button>
                                     </div>
 
+                                    <!-- Weekday Names Header -->
                                     <div class="grid grid-cols-7 bg-emerald-50/90 border-b border-emerald-100 py-2 px-2 text-center text-xs font-display font-bold">
                                         <span class="text-red-600">อา.</span>
                                         <span class="text-slate-700">จ.</span>
@@ -261,8 +254,12 @@
                                         <span class="text-emerald-800">ส.</span>
                                     </div>
 
-                                    <div id="thai-calendar-grid" class="grid grid-cols-7 gap-1 p-2.5 bg-white text-center text-sm"></div>
+                                    <!-- Calendar Days Grid -->
+                                    <div id="thai-calendar-grid" class="grid grid-cols-7 gap-1 p-2.5 bg-white text-center text-sm">
+                                        <!-- Days rendered dynamically -->
+                                    </div>
 
+                                    <!-- Calendar Footer -->
                                     <div class="bg-slate-50 px-4 py-2.5 border-t border-slate-200 flex items-center justify-between text-xs">
                                         <button type="button" onclick="selectTodayInCalendar()" class="text-emerald-700 hover:text-emerald-900 font-display font-semibold flex items-center gap-1">
                                             <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
@@ -283,7 +280,7 @@
                             </label>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
                                 <label class="cursor-pointer relative">
-                                    <input type="radio" name="visitFrequency" value="ครั้งแรก" required class="peer sr-only" onchange="syncFreqDots()">
+                                    <input type="radio" name="visitFrequency" value="ครั้งแรก" required class="peer sr-only">
                                     <div class="p-3.5 rounded-xl border-2 border-slate-200 bg-white peer-checked:border-navy-800 peer-checked:bg-navy-50/70 hover:border-navy-300 transition-all flex items-center gap-3">
                                         <div class="w-5 h-5 rounded-full border-2 border-slate-400 peer-checked:border-navy-800 flex items-center justify-center">
                                             <div class="w-2.5 h-2.5 rounded-full bg-navy-800 opacity-0 transition-opacity check-dot"></div>
@@ -292,7 +289,7 @@
                                     </div>
                                 </label>
                                 <label class="cursor-pointer relative">
-                                    <input type="radio" name="visitFrequency" value="มากกว่า 1 ครั้ง" required class="peer sr-only" onchange="syncFreqDots()">
+                                    <input type="radio" name="visitFrequency" value="มากกว่า 1 ครั้ง" required class="peer sr-only">
                                     <div class="p-3.5 rounded-xl border-2 border-slate-200 bg-white peer-checked:border-navy-800 peer-checked:bg-navy-50/70 hover:border-navy-300 transition-all flex items-center gap-3">
                                         <div class="w-5 h-5 rounded-full border-2 border-slate-400 peer-checked:border-navy-800 flex items-center justify-center">
                                             <div class="w-2.5 h-2.5 rounded-full bg-navy-800 opacity-0 transition-opacity check-dot"></div>
@@ -310,6 +307,7 @@
                                     2. ท่านมาใช้บริการของสำนักงานที่ดินในเรื่อง <span class="text-red-500">*</span>
                                 </label>
                                 <input type="text" id="serviceTopic" name="serviceTopic" required placeholder="ระบุเรื่องที่มาติดต่อ หรือเลือกจากรายการด้านล่าง..." class="w-full rounded-xl border-slate-300 border px-4 py-3 text-sm sm:text-base text-slate-800 focus:border-navy-800 focus:ring-2 focus:ring-navy-800/20 outline-none transition">
+                                <!-- Quick Chips -->
                                 <div class="flex flex-wrap gap-2 mt-2.5">
                                     <button type="button" onclick="setTopic('จดทะเบียนสิทธิและนิติกรรม')" class="text-xs bg-navy-50 hover:bg-navy-100 text-navy-800 border border-navy-200 px-3 py-1.5 rounded-full transition font-medium">+ จดทะเบียนสิทธิและนิติกรรม</button>
                                     <button type="button" onclick="setTopic('ไถ่ถอนจำนอง')" class="text-xs bg-navy-50 hover:bg-navy-100 text-navy-800 border border-navy-200 px-3 py-1.5 rounded-full transition font-medium">+ ไถ่ถอนจำนอง</button>
@@ -334,7 +332,7 @@
                     </div>
                 </div>
 
-                <!-- PART 2: Satisfaction Assessment -->
+                <!-- PART 2: Satisfaction Assessment (18 Questions across 4 Dimensions) -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200">
                         <div class="flex items-center gap-3">
@@ -343,6 +341,7 @@
                         </div>
                     </div>
 
+                    <!-- Rating Scale Legend -->
                     <div class="bg-navy-900 text-white rounded-xl p-4 mb-6 shadow-inner">
                         <p class="text-xs text-gold-400 font-display font-semibold uppercase tracking-wider mb-2.5 text-center sm:text-left">เกณฑ์ระดับความพึงพอใจในการประเมิน</p>
                         <div class="grid grid-cols-5 gap-1.5 sm:gap-3 text-center">
@@ -369,6 +368,7 @@
                         </div>
                     </div>
 
+                    <!-- Container where 18 questions will be dynamically injected -->
                     <div id="questions-container" class="space-y-8"></div>
                 </div>
 
@@ -384,7 +384,7 @@
                     </div>
                 </div>
 
-                <!-- Validation Error Banner -->
+                <!-- Validation Error Banner (Hidden by default) -->
                 <div id="validation-alert" class="hidden bg-red-50 border-l-4 border-red-600 p-4 rounded-xl text-red-800 text-sm flex items-start gap-3">
                     <i data-lucide="alert-circle" class="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5"></i>
                     <div>
@@ -399,9 +399,9 @@
                         <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                         ล้างข้อมูลแบบฟอร์ม
                     </button>
-                    <button type="submit" id="submit-survey-btn" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-700 to-navy-800 hover:from-emerald-500 hover:to-navy-700 text-white font-display font-semibold text-base shadow-lg shadow-emerald-900/25 border border-gold-400/60 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5">
+                    <button type="submit" id="submit-survey-btn" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-700 to-navy-800 hover:from-emerald-500 hover:to-navy-700 text-white font-display font-semibold text-base shadow-lg shadow-emerald-900/25 border border-gold-400/60 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5 disabled:opacity-60 disabled:cursor-not-allowed">
                         <i data-lucide="send" class="w-5 h-5 text-gold-300"></i>
-                        ส่งแบบสำรวจความพึงพอใจ
+                        <span id="submit-btn-text">ส่งแบบสำรวจความพึงพอใจ</span>
                     </button>
                 </div>
             </form>
@@ -421,11 +421,11 @@
                     <div class="text-right text-xs text-slate-600">
                         <p>ช่วงเวลาที่รายงาน: <span id="print-period-label" class="font-semibold text-navy-900">ทั้งหมด</span></p>
                         <p>วันที่พิมพ์รายงาน: <span id="print-timestamp" class="font-semibold text-slate-900">-</span></p>
-                        <p>สถานะข้อมูล: บันทึกผลอัตโนมัติ (Real-time)</p>
+                        <p>สถานะข้อมูล: ฐานข้อมูลออนไลน์ (Real-time Cloud)</p>
                     </div>
                 </div>
             </div>
-
+            
             <!-- Dashboard Header & Actions -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4 no-print">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -435,8 +435,8 @@
                                 <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> โหมดเจ้าหน้าที่ (ปลดล็อกแล้ว)
                             </span>
                             <span id="realtime-indicator" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-navy-50 text-navy-800 border border-navy-200 text-xs font-medium">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                                <span id="sync-mode-label">ระบบบันทึกผลอัตโนมัติ (Real-time)</span>
+                                <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+                                <span id="cloud-status-text">กำลังเชื่อมต่อฐานข้อมูลออนไลน์...</span>
                             </span>
                             <span class="text-xs text-slate-400">อัปเดตล่าสุด: <span id="last-sync-time">-</span></span>
                         </div>
@@ -444,46 +444,35 @@
                         <p class="text-sm text-slate-500">สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2.5">
-                        <button type="button" onclick="syncFromCloud(true)" class="px-3.5 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-300 font-display font-medium text-sm transition flex items-center gap-1.5">
+                        <button onclick="manualRefreshCloudData()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-display font-medium text-sm shadow-sm transition flex items-center gap-1.5" title="ซิงค์ข้อมูลล่าสุดทันที">
                             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                            ดึงข้อมูลล่าสุด
+                            รีเฟรชข้อมูล
                         </button>
-                        <button type="button" onclick="printMeetingReport()" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-display font-medium text-sm shadow-sm border border-gold-400/60 transition flex items-center gap-2">
+                        <button onclick="openQrCodeModal()" class="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-display font-semibold text-sm shadow-sm transition flex items-center gap-2">
+                            <i data-lucide="qr-code" class="w-4 h-4"></i>
+                            ป้าย QR Code สแกนทำแบบสำรวจ
+                        </button>
+                        <button onclick="printMeetingReport()" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-display font-medium text-sm shadow-sm border border-gold-400/60 transition flex items-center gap-2">
                             <i data-lucide="printer" class="w-4 h-4 text-gold-400"></i>
                             พิมพ์รายงานเข้าที่ประชุม
                         </button>
-                        <button type="button" onclick="exportToExcel()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-display font-medium text-sm shadow-sm transition flex items-center gap-2">
+                        <button onclick="exportToExcel()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-display font-medium text-sm shadow-sm transition flex items-center gap-2">
                             <i data-lucide="file-spreadsheet" class="w-4 h-4 text-gold-300"></i>
                             ส่งออกไฟล์ Excel (.xlsx)
                         </button>
-                        <button type="button" onclick="exportToCSV()" class="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-display font-medium text-sm transition flex items-center gap-1.5">
+                        <button onclick="exportToCSV()" class="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-display font-medium text-sm transition flex items-center gap-1.5">
                             <i data-lucide="download" class="w-4 h-4"></i>
                             CSV
                         </button>
-                        <button type="button" onclick="confirmResetAllData()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-red-50 hover:border-red-200 text-slate-700 hover:text-red-700 font-display font-medium text-sm transition flex items-center gap-1.5">
+                        <button onclick="confirmResetAllData()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-red-50 hover:border-red-200 text-slate-700 hover:text-red-700 font-display font-medium text-sm transition flex items-center gap-1.5">
                             <i data-lucide="trash-2" class="w-4 h-4 text-red-500"></i>
                             <span>ล้างข้อมูลทั้งหมด</span>
                         </button>
-                        <button type="button" onclick="lockOfficerMode()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-display font-medium text-sm transition flex items-center gap-1.5">
+                        <button onclick="lockOfficerMode()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-display font-medium text-sm transition flex items-center gap-1.5">
                             <i data-lucide="log-out" class="w-4 h-4"></i>
                             <span>ล็อกหน้าจอ</span>
                         </button>
                     </div>
-                </div>
-
-                <!-- Cloud Backend Endpoint Bar for Multi-Device Sync -->
-                <div class="pt-3 border-t border-slate-200 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
-                    <label for="cloud-endpoint-input" class="block text-xs font-display font-semibold text-navy-900 mb-1.5 flex items-center gap-1.5">
-                        <i data-lucide="cloud" class="w-4 h-4 text-emerald-700"></i>
-                        <span>URL ระบบบันทึกข้อมูลกลาง (Google Apps Script Web App สำหรับรับข้อมูลจากหลายเครื่อง)</span>
-                    </label>
-                    <div class="flex flex-col sm:flex-row gap-2">
-                        <input type="url" id="cloud-endpoint-input" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-navy-800 focus:ring-2 focus:ring-navy-800/20 outline-none">
-                        <button type="button" onclick="saveCloudEndpointUrl()" class="px-4 py-2 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-xs sm:text-sm font-display font-medium transition">
-                            บันทึก URL และซิงค์
-                        </button>
-                    </div>
-                    <p id="cloud-status-msg" class="text-[11px] text-slate-500 mt-1.5">เชื่อมต่อระบบบันทึกข้อมูลกลางแล้ว ข้อมูลจากผู้สแกน QR Code บนมือถือทุกเครื่องจะถูกส่งเข้าฐานข้อมูลและแสดงฝั่งเจ้าหน้าที่อัตโนมัติ</p>
                 </div>
 
                 <!-- Monthly & Yearly Filter Bar -->
@@ -523,6 +512,7 @@
 
             <!-- KPI Summary Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 print-break-inside-avoid">
+                <!-- KPI 1: Total Respondents -->
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 relative overflow-hidden">
                     <div class="flex justify-between items-start">
                         <div>
@@ -536,6 +526,7 @@
                     </div>
                 </div>
 
+                <!-- KPI 2: Overall Average Score -->
                 <div class="bg-gradient-to-br from-navy-900 to-navy-800 rounded-2xl p-5 shadow-sm text-white relative overflow-hidden">
                     <div class="flex justify-between items-start">
                         <div>
@@ -552,6 +543,7 @@
                     </div>
                 </div>
 
+                <!-- KPI 3: Satisfaction Percentage -->
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 relative overflow-hidden">
                     <div class="flex justify-between items-start">
                         <div>
@@ -565,6 +557,7 @@
                     </div>
                 </div>
 
+                <!-- KPI 4: Visitor Type Breakdown -->
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 relative overflow-hidden">
                     <div class="flex justify-between items-start">
                         <div class="w-full">
@@ -587,7 +580,7 @@
                 </div>
             </div>
 
-            <!-- Bar Chart: Comparison across 4 Dimensions -->
+            <!-- Bar Chart: Comparison across 4 Dimensions (Chart.js) -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 print-break-inside-avoid">
                 <div class="flex items-center justify-between mb-4">
                     <div>
@@ -604,7 +597,7 @@
                 </div>
             </div>
 
-            <!-- Yearly Monthly-Breakdown Chart & Table -->
+            <!-- Yearly Monthly-Breakdown Chart & Table (12 Months Overview) -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 print-break-inside-avoid">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                     <div>
@@ -619,47 +612,68 @@
                 <div class="overflow-x-auto border border-slate-200 rounded-xl">
                     <table class="w-full text-left border-collapse text-xs sm:text-sm">
                         <thead>
-                            <tr class="bg-emerald-900 text-white font-display">
+                            <tr class="bg-navy-900 text-white font-display">
                                 <th class="py-2.5 px-3">เดือน</th>
-                                <th class="py-2.5 px-3 text-center">ผู้ตอบแบบสำรวจ (คน)</th>
+                                <th class="py-2.5 px-3 text-center">จำนวนผู้ตอบ (คน)</th>
                                 <th class="py-2.5 px-3 text-center">ครั้งแรก / มากกว่า 1 ครั้ง</th>
-                                <th class="py-2.5 px-3 text-center">คะแนนเฉลี่ย (5.00)</th>
-                                <th class="py-2.5 px-3 text-center">ร้อยละ (%)</th>
+                                <th class="py-2.5 px-3 text-center">คะแนนเฉลี่ย</th>
+                                <th class="py-2.5 px-3 text-center">ร้อยละ</th>
                                 <th class="py-2.5 px-3 text-center">ระดับคุณภาพ</th>
                             </tr>
                         </thead>
-                        <tbody id="yearly-monthly-tbody" class="divide-y divide-slate-200"></tbody>
+                        <tbody id="yearly-monthly-tbody" class="divide-y divide-slate-200">
+                            <!-- Dynamic 12-month rows -->
+                        </tbody>
                     </table>
                 </div>
             </div>
 
-            <!-- Detailed Table: All 18 Questions -->
+            <!-- Detailed Table: All 18 Questions (Breakdown by Person Count per Rating + Overall & Monthly) -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div>
-                        <h3 class="text-base sm:text-lg font-bold font-display text-navy-900">ตารางสรุปผลคะแนนประเมินรายข้อ (ครบทั้ง 18 ข้อ)</h3>
-                        <p class="text-xs sm:text-sm text-slate-500">แสดงจำนวนผู้ประเมินในแต่ละข้อ คะแนนเฉลี่ย และร้อยละ</p>
+                        <h3 class="text-base sm:text-lg font-bold font-display text-navy-900">รายงานสรุปผลการประเมินรายข้อ (ทั้ง 18 ข้อ)</h3>
+                        <p class="text-xs sm:text-sm text-slate-500">แสดงจำนวนผู้เข้ามากรอกข้อมูลแยกตามระดับคะแนน (5 ถึง 1), จำนวนผู้ประเมินรวม, ค่าเฉลี่ย และร้อยละ</p>
                     </div>
+                    <div class="flex items-center gap-2 no-print bg-emerald-50/80 p-1.5 rounded-xl border border-emerald-200">
+                        <span class="text-xs font-display font-semibold text-navy-900 pl-2">มุมมองรายงานรายข้อ:</span>
+                        <select id="question-report-scope" onchange="updateDashboard()" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm font-medium text-navy-900 focus:border-navy-800 outline-none">
+                            <option value="ALL_TIME">รวมทั้งหมด (ทุกช่วงเวลา)</option>
+                            <option value="FILTERED">ตามช่วงเวลา/รายเดือนที่เลือกด้านบน</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="bg-slate-50 px-5 py-2.5 border-b border-slate-200 text-xs text-slate-600 flex items-center justify-between">
+                    <span>ขอบเขตข้อมูลตารางรายข้อ: <strong id="question-table-scope-label" class="text-navy-900 font-display">รวมทั้งหมด (ทุกช่วงเวลา)</strong></span>
+                    <span id="question-table-respondent-count" class="font-semibold text-emerald-800">จำนวนผู้เข้ามากรอกทั้งหมด 0 คน</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-navy-900 text-white text-xs sm:text-sm font-display">
-                                <th class="py-3.5 px-4 w-14 text-center">ข้อ</th>
-                                <th class="py-3.5 px-4">รายการประเมิน</th>
-                                <th class="py-3.5 px-4 w-28 text-center">ผู้ประเมิน</th>
-                                <th class="py-3.5 px-4 w-28 text-center">ค่าเฉลี่ย</th>
-                                <th class="py-3.5 px-4 w-24 text-center">ร้อยละ</th>
-                                <th class="py-3.5 px-4 w-32 text-center">ระดับคุณภาพ</th>
+                                <th class="py-3.5 px-3 w-12 text-center">ข้อ</th>
+                                <th class="py-3.5 px-4 min-w-[240px]">รายการประเมิน</th>
+                                <th class="py-3.5 px-2 w-16 text-center bg-emerald-950/60" title="พอใจมาก (5)">5<span class="block text-[10px] font-normal text-gold-300">พอใจมาก</span></th>
+                                <th class="py-3.5 px-2 w-16 text-center bg-emerald-950/40" title="พอใจ (4)">4<span class="block text-[10px] font-normal text-gold-300">พอใจ</span></th>
+                                <th class="py-3.5 px-2 w-16 text-center bg-emerald-950/60" title="ปานกลาง (3)">3<span class="block text-[10px] font-normal text-gold-300">ปานกลาง</span></th>
+                                <th class="py-3.5 px-2 w-16 text-center bg-emerald-950/40" title="ไม่พอใจ (2)">2<span class="block text-[10px] font-normal text-gold-300">ไม่พอใจ</span></th>
+                                <th class="py-3.5 px-2 w-16 text-center bg-emerald-950/60" title="ไม่พอใจมาก (1)">1<span class="block text-[10px] font-normal text-gold-300">ไม่พอใจมาก</span></th>
+                                <th class="py-3.5 px-3 w-24 text-center">รวม (คน)</th>
+                                <th class="py-3.5 px-3 w-24 text-center">ค่าเฉลี่ย</th>
+                                <th class="py-3.5 px-3 w-24 text-center">ร้อยละ</th>
+                                <th class="py-3.5 px-3 w-28 text-center">ระดับคุณภาพ</th>
                             </tr>
                         </thead>
-                        <tbody id="questions-summary-tbody" class="divide-y divide-slate-200 text-sm"></tbody>
+                        <tbody id="questions-summary-tbody" class="divide-y divide-slate-200 text-sm">
+                            <!-- Dynamic Rows rendered via JS -->
+                        </tbody>
                     </table>
                 </div>
             </div>
 
             <!-- Suggestions, Other Texts & Recent Logs -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Other Specified Texts (Q5, Q10, Q15, Q18) -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col print-break-inside-avoid">
                     <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
                         <h3 class="text-base font-bold font-display text-navy-900 flex items-center gap-2">
@@ -668,9 +682,12 @@
                         </h3>
                         <span id="other-text-count" class="text-xs bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-full font-semibold">0 รายการ</span>
                     </div>
-                    <div id="other-texts-list" class="space-y-3 max-h-96 overflow-y-auto pr-1"></div>
+                    <div id="other-texts-list" class="space-y-3 max-h-96 overflow-y-auto pr-1">
+                        <!-- Dynamic Other Texts -->
+                    </div>
                 </div>
 
+                <!-- Suggestions List -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col print-break-inside-avoid">
                     <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
                         <h3 class="text-base font-bold font-display text-navy-900 flex items-center gap-2">
@@ -679,9 +696,12 @@
                         </h3>
                         <span id="suggestion-count" class="text-xs bg-navy-50 text-navy-800 px-2.5 py-1 rounded-full font-semibold">0 รายการ</span>
                     </div>
-                    <div id="suggestions-list" class="space-y-3 max-h-96 overflow-y-auto pr-1"></div>
+                    <div id="suggestions-list" class="space-y-3 max-h-96 overflow-y-auto pr-1">
+                        <!-- Dynamic Suggestions -->
+                    </div>
                 </div>
 
+                <!-- Recent Submissions Log -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col no-print">
                     <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
                         <h3 class="text-base font-bold font-display text-navy-900 flex items-center gap-2">
@@ -690,7 +710,9 @@
                         </h3>
                         <span class="text-xs text-slate-400">เรียงจากล่าสุด</span>
                     </div>
-                    <div id="recent-logs-list" class="space-y-3 max-h-96 overflow-y-auto pr-1"></div>
+                    <div id="recent-logs-list" class="space-y-3 max-h-96 overflow-y-auto pr-1">
+                        <!-- Dynamic Logs -->
+                    </div>
                 </div>
             </div>
 
@@ -711,17 +733,17 @@
         </div>
     </footer>
 
-    <!-- Thank You Modal -->
+    <!-- Thank You Modal (Shown after form submission) -->
     <div id="thankyou-modal" class="fixed inset-0 bg-navy-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border-t-4 border-gold-500 transform transition-all scale-100">
             <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4 shadow-inner">
                 <i data-lucide="check-circle-2" class="w-10 h-10"></i>
             </div>
             <h3 class="text-xl sm:text-2xl font-bold font-display text-navy-900 mb-2">บันทึกข้อมูลเรียบร้อยแล้ว</h3>
-            <p id="thankyou-sync-detail" class="text-slate-600 text-sm sm:text-base leading-relaxed mb-6">
+            <p class="text-slate-600 text-sm sm:text-base leading-relaxed mb-6">
                 สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน ขอขอบพระคุณท่านที่สละเวลาให้ข้อเสนอแนะและประเมินความพึงพอใจ เพื่อการพัฒนาการให้บริการที่ดียิ่งขึ้นต่อไป
             </p>
-            <button type="button" onclick="closeModal()" class="w-full py-3 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-display font-semibold shadow-md transition">
+            <button onclick="closeModal()" class="w-full py-3 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-display font-semibold shadow-md transition">
                 ตกลง / กลับสู่หน้าหลัก
             </button>
         </div>
@@ -758,19 +780,48 @@
             <h3 class="text-lg font-bold font-display text-slate-900">ยืนยันการล้างข้อมูลทั้งหมด?</h3>
             <p class="text-xs sm:text-sm text-slate-600 mt-1.5 mb-5">ข้อมูลแบบสำรวจที่บันทึกไว้ทั้งหมดจะถูกลบออกอย่างถาวร และรีเซ็ตเป็น 0 รายการ</p>
             <div class="flex gap-2.5">
-                <button type="button" onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-display font-medium">ยกเลิก</button>
-                <button type="button" onclick="executeClearAllData()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-display font-semibold shadow">ยืนยันล้างข้อมูล</button>
+                <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-display font-medium">ยกเลิก</button>
+                <button id="confirm-clear-btn" onclick="executeClearAllData()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-display font-semibold shadow">ยืนยันล้างข้อมูล</button>
             </div>
         </div>
     </div>
 
-    <!-- Application Logic -->
-    <script>
-        // URL ของ Google Apps Script Web App สำหรับรับและดึงข้อมูลแบบสำรวจกลางจากทุกอุปกรณ์
-        const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbwkWBU8c2rxmPkOSPPH7LsthZ_5qNdMSM1BvvnIrCUg1BEnKibO0h4xzDMZABr737uK/exec';
-        const CLOUD_URL_STORAGE_KEY = 'bangkhen_land_survey_cloud_url_v1';
+    <!-- QR Code Poster Modal for Service Counters -->
+    <div id="qr-modal" class="fixed inset-0 bg-navy-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 text-center shadow-2xl border-t-4 border-gold-500">
+            <div class="bg-gradient-to-r from-navy-900 to-navy-800 text-white rounded-2xl p-4 mb-4 border-b-2 border-gold-500">
+                <p class="text-xs text-gold-400 font-display">สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน</p>
+                <h3 class="text-lg font-bold font-display mt-0.5">สแกน QR Code เพื่อประเมินความพึงพอใจ</h3>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600 mb-4">ประชาชนสามารถใช้กล้องมือถือสแกน QR Code ด้านล่างเพื่อทำแบบสำรวจ ข้อมูลจะส่งเข้าหน้าจอเจ้าหน้าที่แบบ Real-time ทันที</p>
+            <div class="bg-emerald-50/70 border-2 border-dashed border-emerald-300 rounded-2xl p-5 flex flex-col items-center justify-center mx-auto w-fit mb-4">
+                <div id="qrcode-container" class="bg-white p-3 rounded-xl shadow-sm"></div>
+            </div>
+            <div class="mb-4 text-left">
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">ลิงก์แบบสำรวจออนไลน์ (URL):</label>
+                <div class="flex items-center gap-1.5">
+                    <input type="text" id="survey-share-url" readonly class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-700 outline-none">
+                    <button type="button" onclick="copySurveyUrl()" id="copy-url-btn" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-display font-medium flex-shrink-0 transition">
+                        คัดลอก
+                    </button>
+                </div>
+            </div>
+            <div class="flex gap-2.5">
+                <button type="button" onclick="closeQrCodeModal()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-display font-medium">ปิดหน้าต่าง</button>
+                <button type="button" onclick="downloadQrPoster()" class="flex-1 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-sm font-display font-semibold shadow flex items-center justify-center gap-1.5">
+                    <i data-lucide="download" class="w-4 h-4 text-gold-400"></i>
+                    บันทึกรูป QR Code
+                </button>
+            </div>
+        </div>
+    </div>
 
-        // โครงสร้างคำถามทั้ง 18 ข้อ แบ่งเป็น 4 ด้าน ตามแบบสำรวจมาตรฐาน
+    <!-- Google Sheets / Apps Script Cloud Database & Application Logic -->
+    <script>
+        // Google Apps Script Web App URL (Connected to Google Sheets)
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwkWBU8c2rxmPkOSPPH7LsthZ_5qNdMSM1BvvnIrCUg1BEnKibO0h4xzDMZABr737uK/exec';
+
+        // 1. Survey Structure Definition (Exact match to official document)
         const SURVEY_SECTIONS = [
             {
                 id: 'dim1',
@@ -829,150 +880,129 @@
             "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."
         ];
 
-        const STORAGE_KEY = 'bangkhen_land_survey_responses_v2';
         const OFFICER_PASSCODE = '@bangkhen';
         let isOfficerUnlocked = false;
         let dimensionChartInstance = null;
         let monthlyTrendChartInstance = null;
-        let lastKnownRawData = '';
         let calViewYear = new Date().getFullYear();
         let calViewMonth = new Date().getMonth();
 
-        // Initialize application state and UI components on DOM load
-        document.addEventListener('DOMContentLoaded', () => {
+        // Cloud Database State (Google Sheets via Apps Script)
+        let isCloudReady = false;
+        let cloudResponses = [];
+        let realtimePollTimer = null;
+
+        // Fetch all responses from Google Sheets via Apps Script
+        async function fetchCloudResponses(silent = false) {
+            if (!GOOGLE_SCRIPT_URL) {
+                updateCloudStatusUI(false, 'ไม่พบลิงก์ Google Apps Script');
+                return;
+            }
+            if (!silent) {
+                updateCloudStatusUI(null, 'กำลังซิงค์ข้อมูลจาก Google Sheets...');
+            }
             try {
-                initDatePicker();
-                initPeriodFilterSelectors();
-                initCloudEndpointUI();
-                renderSurveyQuestions();
-                syncFreqDots();
-                setupRealtimeSync();
-                setupCalendarOutsideClick();
-                syncFromCloud(false);
-                if (typeof lucide !== 'undefined') {
-                    lucide.createIcons();
+                const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=read&_t=${Date.now()}`, {
+                    method: 'GET',
+                    redirect: 'follow'
+                });
+                const result = await res.json();
+                const rawList = Array.isArray(result) ? result : (Array.isArray(result.data) ? result.data : []);
+                const normalized = rawList.map(item => normalizeRecordFromSheet(item));
+                normalized.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+                cloudResponses = normalized;
+                isCloudReady = true;
+                updateCloudStatusUI(true, 'เชื่อมต่อ Google Sheets ออนไลน์ (Real-time)');
+                if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
+                    updateDashboard();
                 }
             } catch (err) {
-                console.error('Initialization error:', err);
+                console.error('Google Sheets fetch error:', err);
+                isCloudReady = true; // Allow submission fallback even if read CORS/format differs
+                updateCloudStatusUI(false, 'เชื่อมต่อ Google Sheets (พร้อมส่งข้อมูล)');
+            }
+        }
+
+        // Normalize flat or nested row objects returned by Google Apps Script
+        function normalizeRecordFromSheet(item) {
+            if (!item || typeof item !== 'object') return {};
+            const scores = (item.scores && typeof item.scores === 'object') ? { ...item.scores } : {};
+            const otherTexts = (item.otherTexts && typeof item.otherTexts === 'object') ? { ...item.otherTexts } : {};
+
+            for (let i = 1; i <= 18; i++) {
+                const val = item[`q_${i}`] ?? item[`q${i}`] ?? item[`ข้อ ${i}`] ?? item[`ข้อ${i}`];
+                if (val !== undefined && val !== null && val !== '') {
+                    const num = Number(val);
+                    if (num >= 1 && num <= 5) scores[i] = num;
+                }
+            }
+            [5, 10, 15, 18].forEach(qId => {
+                const txt = item[`other_text_${qId}`] ?? item[`other_${qId}`] ?? item[`ระบุข้อ${qId}`];
+                if (txt !== undefined && txt !== null && String(txt).trim() !== '') {
+                    otherTexts[qId] = String(txt).trim();
+                }
+            });
+
+            const ts = item.timestamp || item.Timestamp || '';
+            const createdAtMs = item.createdAtMs ? Number(item.createdAtMs) : (ts ? Date.parse(ts) || 0 : 0);
+
+            return {
+                createdAtMs,
+                timestamp: ts,
+                visitDay: String(item.visitDay ?? item['วันที่'] ?? ''),
+                visitMonth: String(item.visitMonth ?? item['เดือน'] ?? ''),
+                visitYear: String(item.visitYear ?? item['ปี พ.ศ.'] ?? ''),
+                dateStr: String(item.dateStr ?? item['วันที่ติดต่อ'] ?? `${item.visitDay || ''} ${item.visitMonth || ''} ${item.visitYear || ''}`.trim()),
+                visitFrequency: String(item.visitFrequency ?? item['ความถี่'] ?? item['ความถี่ในการติดต่อ'] ?? ''),
+                serviceTopic: String(item.serviceTopic ?? item['เรื่องที่มาติดต่อ'] ?? ''),
+                serviceChannel: String(item.serviceChannel ?? item['ช่องบริการที่'] ?? ''),
+                scores,
+                otherTexts,
+                suggestions: String(item.suggestions ?? item['ข้อเสนอแนะ'] ?? '')
+            };
+        }
+
+        function initCloudDatabase() {
+            fetchCloudResponses(false);
+            if (realtimePollTimer) clearInterval(realtimePollTimer);
+            // Auto-poll every 10 seconds so Officer Dashboard updates automatically across devices
+            realtimePollTimer = setInterval(() => {
+                fetchCloudResponses(true);
+            }, 10000);
+        }
+
+        function manualRefreshCloudData() {
+            fetchCloudResponses(false);
+        }
+
+        function updateCloudStatusUI(isConnected, statusMessage) {
+            const dot = document.getElementById('cloud-status-dot');
+            const text = document.getElementById('cloud-status-text');
+            if (dot) {
+                if (isConnected === true) {
+                    dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping';
+                } else if (isConnected === null) {
+                    dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+                } else {
+                    dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                }
+            }
+            if (text) text.textContent = statusMessage;
+        }
+
+        // 2. Initialize Application on Page Load
+        document.addEventListener('DOMContentLoaded', () => {
+            initDatePicker();
+            initPeriodFilterSelectors();
+            renderSurveyQuestions();
+            setupCalendarOutsideClick();
+            initCloudDatabase();
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
             }
         });
 
-        // Retrieve configured Google Apps Script endpoint URL
-        function getCloudEndpointUrl() {
-            const saved = localStorage.getItem(CLOUD_URL_STORAGE_KEY);
-            return (saved && saved.trim()) ? saved.trim() : DEFAULT_CLOUD_URL.trim();
-        }
-
-        // Update cloud sync status text and input value
-        function initCloudEndpointUI() {
-            const input = document.getElementById('cloud-endpoint-input');
-            const label = document.getElementById('sync-mode-label');
-            const statusMsg = document.getElementById('cloud-status-msg');
-            const url = getCloudEndpointUrl();
-
-            if (input) input.value = url;
-            if (url) {
-                if (label) label.textContent = 'ซิงค์ข้อมูลกลางหลายเครื่อง (Cloud Sync)';
-                if (statusMsg) statusMsg.textContent = 'เชื่อมต่อระบบบันทึกข้อมูลกลางแล้ว ข้อมูลจากผู้สแกน QR Code บนมือถือทุกเครื่องจะถูกส่งเข้าฐานข้อมูลและแสดงฝั่งเจ้าหน้าที่อัตโนมัติ';
-            } else {
-                if (label) label.textContent = 'โหมดเครื่องเดียว (Local)';
-                if (statusMsg) statusMsg.textContent = 'หากยังไม่กรอก URL ข้อมูลจะเก็บในเครื่องนี้เท่านั้น เมื่อกรอก URL ของ Google Apps Script แล้ว ข้อมูลจากทุกเครื่องจะซิงค์เข้าชีตกลางอัตโนมัติ';
-            }
-        }
-
-        // Save custom cloud URL and trigger sync
-        function saveCloudEndpointUrl() {
-            const input = document.getElementById('cloud-endpoint-input');
-            const url = input ? input.value.trim() : '';
-            localStorage.setItem(CLOUD_URL_STORAGE_KEY, url);
-            initCloudEndpointUI();
-            syncFromCloud(true);
-        }
-
-        // Send a survey record to the central Google Apps Script endpoint
-        async function pushRecordToCloud(record) {
-            const url = getCloudEndpointUrl();
-            if (!url) return false;
-            try {
-                await fetch(url, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'submit', record })
-                });
-                return true;
-            } catch (err) {
-                return false;
-            }
-        }
-
-        // Request clearing records on the central endpoint
-        async function clearCloudRecords() {
-            const url = getCloudEndpointUrl();
-            if (!url) return false;
-            try {
-                await fetch(url, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'clear' })
-                });
-                return true;
-            } catch (err) {
-                return false;
-            }
-        }
-
-        // Merge cloud records with local storage records
-        async function syncFromCloud(showLoadingFeedback = false) {
-            const url = getCloudEndpointUrl();
-            if (!url) return;
-
-            if (showLoadingFeedback) {
-                const lastSyncEl = document.getElementById('last-sync-time');
-                if (lastSyncEl) lastSyncEl.textContent = 'กำลังซิงค์ข้อมูล...';
-            }
-
-            try {
-                const res = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
-                if (!res.ok) return;
-                const data = await res.json();
-                if (data && data.ok && Array.isArray(data.records)) {
-                    const localRecords = getResponses();
-                    const mergedMap = new Map();
-                    localRecords.forEach(r => { if (r && r.id !== undefined) mergedMap.set(String(r.id), r); });
-                    data.records.forEach(r => { if (r && r.id !== undefined) mergedMap.set(String(r.id), r); });
-
-                    const mergedList = Array.from(mergedMap.values()).sort((a, b) => Number(a.id) - Number(b.id));
-                    const newRaw = JSON.stringify(mergedList);
-                    if (newRaw !== lastKnownRawData) {
-                        localStorage.setItem(STORAGE_KEY, newRaw);
-                        lastKnownRawData = newRaw;
-                        if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
-                            updateDashboard();
-                        }
-                    } else if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
-                        const lastSyncEl = document.getElementById('last-sync-time');
-                        if (lastSyncEl) lastSyncEl.textContent = getFormattedThaiDateTime();
-                    }
-                }
-            } catch (err) {
-                // Keep local state if network fetch is unavailable
-            }
-        }
-
-        // Sync visual radio indicator dots for visit frequency options
-        function syncFreqDots() {
-            document.querySelectorAll('input[name="visitFrequency"]').forEach(radio => {
-                const container = radio.nextElementSibling;
-                const dot = container ? container.querySelector('.check-dot') : null;
-                if (dot) {
-                    dot.style.opacity = radio.checked ? '1' : '0';
-                }
-            });
-        }
-
-        // Initialize calendar with current date
+        // Initialize Custom Thai Calendar Date Picker to today
         function initDatePicker() {
             const now = new Date();
             calViewYear = now.getFullYear();
@@ -981,7 +1011,6 @@
             setCalendarSelectedDate(now.getFullYear(), now.getMonth(), now.getDate());
         }
 
-        // Populate Thai month and Buddhist year selectors in calendar header
         function populateCalendarSelectors() {
             const monthSel = document.getElementById('cal-month-select');
             const yearSel = document.getElementById('cal-year-select');
@@ -997,7 +1026,6 @@
             yearSel.innerHTML = yearOpts;
         }
 
-        // Set selected date into hidden field and refresh calendar display
         function setCalendarSelectedDate(yearAD, monthIdx, day) {
             const picker = document.getElementById('visitDatePicker');
             if (!picker) return;
@@ -1010,14 +1038,12 @@
             renderThaiCalendarGrid();
         }
 
-        // Quick-select today's date
         function selectTodayInCalendar() {
             const now = new Date();
             setCalendarSelectedDate(now.getFullYear(), now.getMonth(), now.getDate());
             closeThaiCalendar();
         }
 
-        // Toggle calendar popover visibility
         function toggleThaiCalendar() {
             const popover = document.getElementById('thai-calendar-popover');
             const chevron = document.getElementById('cal-chevron');
@@ -1032,7 +1058,6 @@
             }
         }
 
-        // Close calendar popover
         function closeThaiCalendar() {
             const popover = document.getElementById('thai-calendar-popover');
             const chevron = document.getElementById('cal-chevron');
@@ -1040,7 +1065,6 @@
             if (chevron) chevron.classList.remove('rotate-180');
         }
 
-        // Close calendar when clicking outside popover and trigger button
         function setupCalendarOutsideClick() {
             document.addEventListener('click', (e) => {
                 const popover = document.getElementById('thai-calendar-popover');
@@ -1052,7 +1076,6 @@
             });
         }
 
-        // Navigate month backward or forward in calendar
         function changeCalendarMonth(delta) {
             calViewMonth += delta;
             if (calViewMonth < 0) {
@@ -1065,7 +1088,6 @@
             renderThaiCalendarGrid();
         }
 
-        // Handle month/year dropdown selection inside calendar
         function onCalendarHeaderChange() {
             const monthSel = document.getElementById('cal-month-select');
             const yearSel = document.getElementById('cal-year-select');
@@ -1074,7 +1096,6 @@
             renderThaiCalendarGrid();
         }
 
-        // Render day buttons for the active calendar month
         function renderThaiCalendarGrid() {
             const grid = document.getElementById('thai-calendar-grid');
             const monthSel = document.getElementById('cal-month-select');
@@ -1121,13 +1142,11 @@
             grid.innerHTML = cellsHtml;
         }
 
-        // Handle day selection from calendar grid
         function onPickCalendarDay(yearAD, monthIdx, day) {
             setCalendarSelectedDate(yearAD, monthIdx, day);
             closeThaiCalendar();
         }
 
-        // Parse selected date into Thai day, month name, and Buddhist year
         function getParsedPickerDate() {
             const picker = document.getElementById('visitDatePicker');
             const val = picker ? picker.value : '';
@@ -1149,7 +1168,6 @@
             };
         }
 
-        // Update button badge and full Thai date text
         function syncThaiDateDisplay() {
             const displayEl = document.getElementById('thai-date-display');
             const badgeDayEl = document.getElementById('cal-btn-day');
@@ -1161,7 +1179,7 @@
             if (badgeMonthEl) badgeMonthEl.textContent = monthShort;
         }
 
-        // Populate month and Buddhist year filters on officer dashboard
+        // Populate Month and Year filter selectors in Officer Dashboard
         function initPeriodFilterSelectors() {
             const monthSelect = document.getElementById('filter-month');
             const yearSelect = document.getElementById('filter-year');
@@ -1184,7 +1202,6 @@
             }
         }
 
-        // Filter dashboard to current month and Buddhist year
         function selectCurrentMonthFilter() {
             const now = new Date();
             document.getElementById('filter-month').value = THAI_MONTHS[now.getMonth()];
@@ -1192,7 +1209,6 @@
             updateDashboard();
         }
 
-        // Filter dashboard to current Buddhist year across all months
         function selectCurrentYearFilter() {
             const now = new Date();
             document.getElementById('filter-month').value = 'ALL';
@@ -1200,21 +1216,20 @@
             updateDashboard();
         }
 
-        // Reset month and year filters to show all records
         function resetPeriodFilter() {
             document.getElementById('filter-month').value = 'ALL';
             document.getElementById('filter-year').value = 'ALL';
             updateDashboard();
         }
 
-        // Fill service topic input from quick-select pill button
+        // Quick topic selector chip
         function setTopic(topicText) {
             const input = document.getElementById('serviceTopic');
             input.value = topicText;
             input.focus();
         }
 
-        // Render all 4 service sections and 18 satisfaction questions
+        // 3. Render 18 Questions across 4 Dimensions
         function renderSurveyQuestions() {
             const container = document.getElementById('questions-container');
             container.innerHTML = '';
@@ -1236,7 +1251,7 @@
                     const rowBg = qIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70';
                     const otherInputHtml = q.isOther ? `
                         <div class="mt-2.5 max-w-md">
-                            <input type="text" id="other_text_${q.id}" name="other_text_${q.id}" placeholder="โปรดระบุรายละเอียดเพิ่มเติม (ถ้ามี)..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-navy-800 focus:ring-2 focus:ring-navy-800/20 outline-none">
+                            <input type="text" id="other_text_${q.id}" name="other_text_${q.id}" oninput="toggleOtherQuestionRating(${q.id})" placeholder="โปรดระบุรายละเอียดเพิ่มเติม (เมื่อพิมพ์ข้อความ ระบบจะแสดงตัวเลือกคะแนน)..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-navy-800 focus:ring-2 focus:ring-navy-800/20 outline-none">
                         </div>
                     ` : '';
 
@@ -1250,17 +1265,23 @@
                         </label>
                     `).join('');
 
+                    const ratingContainerClass = q.isOther
+                        ? 'lg:w-1/2 hidden fade-in'
+                        : 'lg:w-1/2';
+
                     questionsHtml += `
                         <div id="question-row-${q.id}" class="${rowBg} p-4 sm:p-5 border-b border-slate-200/80 last:border-b-0 transition-colors">
                             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                                 <div class="lg:w-1/2">
                                     <p class="text-sm sm:text-base font-medium text-slate-800 leading-snug">
-                                        ${q.text} ${!q.isOther ? '<span class="text-red-500">*</span>' : '<span class="text-xs text-slate-400 font-normal">(ถ้ามี)</span>'}
+                                        ${q.text} ${!q.isOther ? '<span class="text-red-500">*</span>' : '<span class="text-xs text-slate-400 font-normal">(พิมพ์ข้อความเพื่อแสดงคะแนนประเมิน)</span>'}
                                     </p>
                                     ${otherInputHtml}
                                 </div>
-                                <div class="lg:w-1/2 grid grid-cols-5 gap-1.5 sm:gap-2">
-                                    ${radiosHtml}
+                                <div id="rating-box-${q.id}" class="${ratingContainerClass}">
+                                    <div class="grid grid-cols-5 gap-1.5 sm:gap-2">
+                                        ${radiosHtml}
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -1278,24 +1299,26 @@
             });
         }
 
-        // Safely read stored survey responses from localStorage
-        function getResponses() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                return raw ? JSON.parse(raw) : [];
-            } catch (e) {
-                return [];
+        // Toggle visibility of rating buttons for Q5, Q10, Q15, Q18 only when text is typed
+        function toggleOtherQuestionRating(qId) {
+            const inputEl = document.getElementById(`other_text_${qId}`);
+            const ratingBox = document.getElementById(`rating-box-${qId}`);
+            if (!inputEl || !ratingBox) return;
+
+            const hasText = inputEl.value.trim().length > 0;
+            if (hasText) {
+                ratingBox.classList.remove('hidden');
+            } else {
+                ratingBox.classList.add('hidden');
+                const radios = document.querySelectorAll(`input[name="q_${qId}"]`);
+                radios.forEach(r => { r.checked = false; });
             }
         }
 
-        // Persist survey responses to localStorage
-        function saveResponses(list) {
-            const raw = JSON.stringify(list);
-            localStorage.setItem(STORAGE_KEY, raw);
-            lastKnownRawData = raw;
+        function getResponses() {
+            return cloudResponses;
         }
 
-        // Format current date and time in Thai Buddhist calendar format
         function getFormattedThaiDateTime() {
             const now = new Date();
             const d = now.getDate();
@@ -1307,34 +1330,7 @@
             return `${d} ${m} ${y} เวลา ${hh}:${mm}:${ss} น.`;
         }
 
-        // Watch cross-tab storage changes and periodic cloud updates
-        function setupRealtimeSync() {
-            lastKnownRawData = localStorage.getItem(STORAGE_KEY) || '[]';
-
-            window.addEventListener('storage', (e) => {
-                if (e.key === STORAGE_KEY) {
-                    lastKnownRawData = e.newValue || '[]';
-                    if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
-                        updateDashboard();
-                    }
-                }
-            });
-
-            setInterval(() => {
-                const currentRaw = localStorage.getItem(STORAGE_KEY) || '[]';
-                if (currentRaw !== lastKnownRawData) {
-                    lastKnownRawData = currentRaw;
-                    if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden')) {
-                        updateDashboard();
-                    }
-                }
-                if (isOfficerUnlocked && !document.getElementById('view-dashboard').classList.contains('hidden') && getCloudEndpointUrl()) {
-                    syncFromCloud(false);
-                }
-            }, 4000);
-        }
-
-        // Switch between Survey view and Officer Dashboard view
+        // 5. Navigation & Officer Access Control
         function switchTab(tabName) {
             const viewSurvey = document.getElementById('view-survey');
             const viewDashboard = document.getElementById('view-dashboard');
@@ -1352,11 +1348,9 @@
                 tabDashboardBtn.className = 'flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all bg-gold-500 text-navy-950 shadow';
                 tabSurveyBtn.className = 'flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all text-navy-100 hover:text-white hover:bg-navy-800/60';
                 updateDashboard();
-                syncFromCloud(false);
             }
         }
 
-        // Open officer passcode modal if locked
         function requestOfficerAccess() {
             if (isOfficerUnlocked) {
                 switchTab('dashboard');
@@ -1372,14 +1366,12 @@
             setTimeout(() => input.focus(), 100);
         }
 
-        // Close officer passcode modal
         function closePasswordModal() {
             const modal = document.getElementById('password-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
 
-        // Verify officer passcode and unlock dashboard
         function verifyOfficerPassword(e) {
             e.preventDefault();
             const input = document.getElementById('officer-password-input').value.trim();
@@ -1399,7 +1391,6 @@
             }
         }
 
-        // Lock officer view and return to survey form
         function lockOfficerMode() {
             isOfficerUnlocked = false;
             const lockIcon = document.getElementById('dashboard-lock-icon');
@@ -1410,12 +1401,66 @@
             switchTab('survey');
         }
 
-        // Hide validation warning banner
+        // QR Code Poster Modal Functions
+        function openQrCodeModal() {
+            const modal = document.getElementById('qr-modal');
+            const qrContainer = document.getElementById('qrcode-container');
+            const urlInput = document.getElementById('survey-share-url');
+
+            const currentUrl = window.location.href.split('#')[0];
+            if (urlInput) urlInput.value = currentUrl;
+
+            if (qrContainer && typeof QRCode !== 'undefined') {
+                qrContainer.innerHTML = '';
+                new QRCode(qrContainer, {
+                    text: currentUrl,
+                    width: 200,
+                    height: 200,
+                    colorDark: '#064e3b',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function closeQrCodeModal() {
+            const modal = document.getElementById('qr-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copySurveyUrl() {
+            const urlInput = document.getElementById('survey-share-url');
+            const copyBtn = document.getElementById('copy-url-btn');
+            if (!urlInput) return;
+            urlInput.select();
+            urlInput.setSelectionRange(0, 99999);
+            document.execCommand('copy');
+            if (copyBtn) {
+                const orig = copyBtn.textContent;
+                copyBtn.textContent = 'คัดลอกแล้ว!';
+                setTimeout(() => { copyBtn.textContent = orig; }, 2000);
+            }
+        }
+
+        function downloadQrPoster() {
+            const qrCanvas = document.querySelector('#qrcode-container canvas');
+            if (!qrCanvas) return;
+            const link = document.createElement('a');
+            link.download = 'QR_แบบสำรวจความพึงพอใจ_สนง_ที่ดิน_บางเขน.png';
+            link.href = qrCanvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // 6. Form Submission & Validation (Saves directly to Cloud Database)
         function hideValidationAlert() {
             document.getElementById('validation-alert').classList.add('hidden');
         }
 
-        // Validate and submit survey response
         async function handleFormSubmit(e) {
             e.preventDefault();
             hideValidationAlert();
@@ -1427,16 +1472,20 @@
             SURVEY_SECTIONS.forEach(sec => {
                 sec.questions.forEach(q => {
                     const checked = document.querySelector(`input[name="q_${q.id}"]:checked`);
-                    if (checked) {
-                        scores[q.id] = parseInt(checked.value, 10);
-                    } else if (!q.isOther && missingQuestionId === null) {
-                        missingQuestionId = q.id;
-                    }
-
                     if (q.isOther) {
                         const txtEl = document.getElementById(`other_text_${q.id}`);
-                        if (txtEl && txtEl.value.trim()) {
+                        const hasText = txtEl && txtEl.value.trim().length > 0;
+                        if (hasText) {
                             otherTexts[q.id] = txtEl.value.trim();
+                            if (checked) {
+                                scores[q.id] = parseInt(checked.value, 10);
+                            }
+                        }
+                    } else {
+                        if (checked) {
+                            scores[q.id] = parseInt(checked.value, 10);
+                        } else if (missingQuestionId === null) {
+                            missingQuestionId = q.id;
                         }
                     }
                 });
@@ -1456,55 +1505,82 @@
                 return;
             }
 
-            const { day: visitDay, month: visitMonth, year: visitYear } = getParsedPickerDate();
-            const freqEl = document.querySelector('input[name="visitFrequency"]:checked');
-            const visitFrequency = freqEl ? freqEl.value : 'ครั้งแรก';
-            const serviceTopic = document.getElementById('serviceTopic').value.trim();
-            const serviceChannel = document.getElementById('serviceChannel').value.trim();
-            const suggestions = document.getElementById('suggestions').value.trim();
+            const submitBtn = document.getElementById('submit-survey-btn');
+            const submitText = document.getElementById('submit-btn-text');
+            if (submitBtn) submitBtn.disabled = true;
+            if (submitText) submitText.textContent = 'กำลังบันทึกข้อมูลลง Google Sheets...';
 
-            const newRecord = {
-                id: Date.now() + Math.floor(Math.random() * 1000),
-                timestamp: new Date().toISOString(),
-                visitDay,
-                visitMonth,
-                visitYear,
-                dateStr: `${visitDay} ${visitMonth} ${visitYear}`,
-                visitFrequency,
-                serviceTopic,
-                serviceChannel,
-                scores,
-                otherTexts,
-                suggestions
-            };
+            try {
+                const { day: visitDay, month: visitMonth, year: visitYear } = getParsedPickerDate();
+                const freqEl = document.querySelector('input[name="visitFrequency"]:checked');
+                const visitFrequency = freqEl ? freqEl.value : 'ครั้งแรก';
+                const serviceTopic = document.getElementById('serviceTopic').value.trim();
+                const serviceChannel = document.getElementById('serviceChannel').value.trim();
+                const suggestions = document.getElementById('suggestions').value.trim();
 
-            const existing = getResponses();
-            existing.push(newRecord);
-            saveResponses(existing);
+                // Include both nested objects and flat fields (q_1..q_18) for maximum compatibility with any Apps Script doPost handler
+                const newRecord = {
+                    action: 'create',
+                    createdAtMs: Date.now(),
+                    timestamp: new Date().toISOString(),
+                    visitDay,
+                    visitMonth,
+                    visitYear,
+                    dateStr: `${visitDay} ${visitMonth} ${visitYear}`,
+                    visitFrequency,
+                    serviceTopic,
+                    serviceChannel,
+                    scores,
+                    otherTexts,
+                    suggestions
+                };
+                for (let i = 1; i <= 18; i++) {
+                    newRecord[`q_${i}`] = scores[i] ?? '';
+                }
+                [5, 10, 15, 18].forEach(qId => {
+                    newRecord[`other_text_${qId}`] = otherTexts[qId] ?? '';
+                });
 
-            const sentToCloud = await pushRecordToCloud(newRecord);
-            const detailEl = document.getElementById('thankyou-sync-detail');
-            if (detailEl) {
-                detailEl.textContent = sentToCloud
-                    ? 'ข้อมูลของท่านถูกบันทึกเข้าสู่ระบบส่วนกลางและส่งถึงเจ้าหน้าที่เรียบร้อยแล้ว ขอขอบพระคุณที่สละเวลาประเมินความพึงพอใจ'
-                    : 'สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน ขอขอบพระคุณท่านที่สละเวลาให้ข้อเสนอแนะและประเมินความพึงพอใจ เพื่อการพัฒนาการให้บริการที่ดียิ่งขึ้นต่อไป';
+                // Send via text/plain POST to avoid CORS preflight block on Google Apps Script
+                await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8'
+                    },
+                    body: JSON.stringify(newRecord)
+                });
+
+                // Optimistically add to local state & refresh from Google Sheets
+                cloudResponses.push(normalizeRecordFromSheet(newRecord));
+                setTimeout(() => fetchCloudResponses(true), 1500);
+
+                const modal = document.getElementById('thankyou-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                resetForm();
+            } catch (err) {
+                console.error('Failed to save survey to Google Sheets:', err);
+                const alertBox = document.getElementById('validation-alert');
+                const msgBox = document.getElementById('validation-message');
+                msgBox.textContent = 'เกิดข้อผิดพลาดในการส่งข้อมูล กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง';
+                alertBox.classList.remove('hidden');
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+                if (submitText) submitText.textContent = 'ส่งแบบสำรวจความพึงพอใจ';
             }
-
-            const modal = document.getElementById('thankyou-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            resetForm();
         }
 
-        // Reset survey form to default initial values
         function resetForm() {
             document.getElementById('surveyForm').reset();
-            syncFreqDots();
             hideValidationAlert();
+            [5, 10, 15, 18].forEach(id => {
+                const box = document.getElementById(`rating-box-${id}`);
+                if (box) box.classList.add('hidden');
+            });
             initDatePicker();
         }
 
-        // Close thank you modal and scroll to top
         function closeModal() {
             const modal = document.getElementById('thankyou-modal');
             modal.classList.add('hidden');
@@ -1512,306 +1588,348 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // Open confirmation modal before clearing all records
         function confirmResetAllData() {
             const modal = document.getElementById('reset-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
 
-        // Close reset confirmation modal
         function closeResetModal() {
             const modal = document.getElementById('reset-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
 
-        // Clear all local and cloud survey records
         async function executeClearAllData() {
-            saveResponses([]);
-            await clearCloudRecords();
-            closeResetModal();
-            updateDashboard();
+            const confirmBtn = document.getElementById('confirm-clear-btn');
+            if (confirmBtn) {
+                confirmBtn.disabled = true;
+                confirmBtn.textContent = 'กำลังลบข้อมูล...';
+            }
+            try {
+                await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'clear' })
+                });
+                cloudResponses = [];
+                updateDashboard();
+                setTimeout(() => fetchCloudResponses(true), 1500);
+                closeResetModal();
+            } catch (err) {
+                console.error('Failed to clear Google Sheets data:', err);
+            } finally {
+                if (confirmBtn) {
+                    confirmBtn.disabled = false;
+                    confirmBtn.textContent = 'ยืนยันล้างข้อมูล';
+                }
+            }
         }
 
-        // Prepare print metadata and trigger browser print dialog
         function printMeetingReport() {
-            const { periodLabel } = getFilteredResponses();
-            const periodEl = document.getElementById('print-period-label');
-            const tsEl = document.getElementById('print-timestamp');
-            if (periodEl) periodEl.textContent = periodLabel;
-            if (tsEl) tsEl.textContent = getFormattedThaiDateTime();
+            const printTimeEl = document.getElementById('print-timestamp');
+            const printPeriodEl = document.getElementById('print-period-label');
+            if (printTimeEl) {
+                printTimeEl.textContent = getFormattedThaiDateTime();
+            }
+            if (printPeriodEl) {
+                printPeriodEl.textContent = getActivePeriodDescription();
+            }
             window.print();
         }
 
-        // Filter stored survey responses by selected Thai month and Buddhist year
+        function getActivePeriodDescription() {
+            const mVal = document.getElementById('filter-month')?.value || 'ALL';
+            const yVal = document.getElementById('filter-year')?.value || 'ALL';
+            if (mVal === 'ALL' && yVal === 'ALL') return 'ทั้งหมด (ทุกเดือน / ทุกปี พ.ศ.)';
+            if (mVal !== 'ALL' && yVal === 'ALL') return `เดือน${mVal} (ทุกปี พ.ศ.)`;
+            if (mVal === 'ALL' && yVal !== 'ALL') return `ตลอดปี พ.ศ. ${yVal} (ทุกเดือน)`;
+            return `เดือน${mVal} พ.ศ. ${yVal}`;
+        }
+
         function getFilteredResponses() {
             const all = getResponses();
-            const monthEl = document.getElementById('filter-month');
-            const yearEl = document.getElementById('filter-year');
-            const selectedMonth = monthEl ? monthEl.value : 'ALL';
-            const selectedYear = yearEl ? yearEl.value : 'ALL';
+            const mVal = document.getElementById('filter-month')?.value || 'ALL';
+            const yVal = document.getElementById('filter-year')?.value || 'ALL';
 
-            const filtered = all.filter(r => {
-                const parts = (r.dateStr || '').trim().split(/\s+/);
-                const rMonth = r.visitMonth || parts[1] || '';
-                const rYear = String(r.visitYear || parts[2] || '');
-                const matchMonth = (selectedMonth === 'ALL') || (rMonth === selectedMonth);
-                const matchYear = (selectedYear === 'ALL') || (rYear === selectedYear);
+            return all.filter(item => {
+                const matchMonth = (mVal === 'ALL') || (item.visitMonth === mVal);
+                const matchYear = (yVal === 'ALL') || (String(item.visitYear) === String(yVal));
                 return matchMonth && matchYear;
             });
-
-            let periodLabel = 'ทั้งหมด (ทุกเดือน / ทุกปี พ.ศ.)';
-            if (selectedMonth !== 'ALL' && selectedYear !== 'ALL') {
-                periodLabel = `เดือน${selectedMonth} พ.ศ. ${selectedYear}`;
-            } else if (selectedMonth !== 'ALL') {
-                periodLabel = `เดือน${selectedMonth} (ทุกปี พ.ศ.)`;
-            } else if (selectedYear !== 'ALL') {
-                periodLabel = `ประจำปี พ.ศ. ${selectedYear}`;
-            }
-
-            return { all, filtered, selectedMonth, selectedYear, periodLabel };
         }
 
-        // Map numeric average score (1.00 - 5.00) to Thai satisfaction quality badge
-        function getSatisfactionLevelLabel(avg) {
-            if (!avg || avg <= 0) {
-                return { text: 'ไม่มีข้อมูล', badgeClass: 'bg-slate-100 text-slate-500 border-slate-200' };
-            }
-            if (avg >= 4.50) {
-                return { text: 'พอใจมาก', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
-            }
-            if (avg >= 3.50) {
-                return { text: 'พอใจ', badgeClass: 'bg-teal-50 text-teal-800 border-teal-200' };
-            }
-            if (avg >= 2.50) {
-                return { text: 'ปานกลาง', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' };
-            }
-            if (avg >= 1.50) {
-                return { text: 'ไม่พอใจ', badgeClass: 'bg-orange-50 text-orange-800 border-orange-200' };
-            }
-            return { text: 'ไม่พอใจมาก', badgeClass: 'bg-red-50 text-red-800 border-red-200' };
-        }
-
-        // Recalculate and render all KPIs, charts, tables, and comment feeds
+        // 7. Dashboard Analytics & Rendering
         function updateDashboard() {
-            const { all, filtered: responses, periodLabel } = getFilteredResponses();
+            const allResponses = getResponses();
+            const responses = getFilteredResponses();
+            const total = responses.length;
 
-            const lastSyncEl = document.getElementById('last-sync-time');
-            if (lastSyncEl) lastSyncEl.textContent = getFormattedThaiDateTime();
+            // Update sync timestamp & active filter badge
+            const syncEl = document.getElementById('last-sync-time');
+            if (syncEl) syncEl.textContent = getFormattedThaiDateTime();
 
-            const periodBadge = document.getElementById('active-period-badge');
-            if (periodBadge) periodBadge.textContent = periodLabel;
+            const periodText = getActivePeriodDescription();
+            const badgeEl = document.getElementById('active-period-badge');
+            if (badgeEl) badgeEl.textContent = periodText;
 
-            const filteredNote = document.getElementById('filtered-count-note');
-            if (filteredNote) {
-                filteredNote.textContent = `พบข้อมูล ${responses.length.toLocaleString()} รายการ จากทั้งหมด ${all.length.toLocaleString()} รายการ`;
+            const noteEl = document.getElementById('filtered-count-note');
+            if (noteEl) noteEl.textContent = `พบข้อมูล ${total} รายการ จากทั้งหมด ${allResponses.length} รายการ`;
+
+            // KPI 1: Total
+            document.getElementById('kpi-total').textContent = total.toLocaleString();
+
+            // KPI 4: Visitor Frequency
+            const firstTimeCount = responses.filter(r => r.visitFrequency === 'ครั้งแรก').length;
+            const repeatCount = responses.filter(r => r.visitFrequency === 'มากกว่า 1 ครั้ง').length;
+            const firstPct = total > 0 ? Math.round((firstTimeCount / total) * 100) : 0;
+            const repeatPct = total > 0 ? (100 - firstPct) : 0;
+
+            document.getElementById('kpi-first-time').textContent = `${firstTimeCount} คน (${firstPct}%)`;
+            document.getElementById('kpi-repeat').textContent = `${repeatCount} คน (${repeatPct}%)`;
+            document.getElementById('bar-first-time').style.width = `${firstPct}%`;
+
+            // Calculate Question Stats
+            const questionScope = document.getElementById('question-report-scope')?.value || 'ALL_TIME';
+            const scopedResponses = questionScope === 'ALL_TIME' ? allResponses : responses;
+            const scopeLabelEl = document.getElementById('question-table-scope-label');
+            const scopeCountEl = document.getElementById('question-table-respondent-count');
+            if (scopeLabelEl) {
+                scopeLabelEl.textContent = questionScope === 'ALL_TIME'
+                    ? 'รวมทั้งหมด (ทุกช่วงเวลา)'
+                    : `ตามช่วงเวลาที่เลือก: ${periodText}`;
             }
-
-            const totalCount = responses.length;
-            document.getElementById('kpi-total').textContent = totalCount.toLocaleString();
+            if (scopeCountEl) {
+                scopeCountEl.textContent = `จำนวนผู้เข้ามากรอกทั้งหมด ${scopedResponses.length.toLocaleString()} คน`;
+            }
 
             const qStats = {};
+            const scopedQStats = {};
             for (let i = 1; i <= 18; i++) {
-                qStats[i] = { sum: 0, count: 0 };
+                qStats[i] = { sum: 0, count: 0, avg: 0, counts: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } };
+                scopedQStats[i] = { sum: 0, count: 0, avg: 0, counts: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } };
             }
 
-            let firstTimeCount = 0;
-            let repeatCount = 0;
-
             responses.forEach(r => {
-                if (r.visitFrequency === 'ครั้งแรก') firstTimeCount++;
-                else repeatCount++;
-
-                if (r.scores) {
-                    Object.entries(r.scores).forEach(([qId, val]) => {
-                        const numId = parseInt(qId, 10);
-                        if (qStats[numId] && typeof val === 'number') {
-                            qStats[numId].sum += val;
-                            qStats[numId].count += 1;
-                        }
-                    });
-                }
+                if (!r.scores) return;
+                Object.entries(r.scores).forEach(([qId, val]) => {
+                    const id = parseInt(qId, 10);
+                    const num = Number(val);
+                    if (qStats[id] && num >= 1 && num <= 5) {
+                        qStats[id].sum += num;
+                        qStats[id].count += 1;
+                        qStats[id].counts[num] += 1;
+                    }
+                });
             });
 
-            const firstPct = totalCount > 0 ? ((firstTimeCount / totalCount) * 100) : 0;
-            const repeatPct = totalCount > 0 ? ((repeatCount / totalCount) * 100) : 0;
-            document.getElementById('kpi-first-time').textContent = `${firstTimeCount.toLocaleString()} คน (${firstPct.toFixed(0)}%)`;
-            document.getElementById('kpi-repeat').textContent = `${repeatCount.toLocaleString()} คน (${repeatPct.toFixed(0)}%)`;
-            document.getElementById('bar-first-time').style.width = `${firstPct.toFixed(1)}%`;
+            scopedResponses.forEach(r => {
+                if (!r.scores) return;
+                Object.entries(r.scores).forEach(([qId, val]) => {
+                    const id = parseInt(qId, 10);
+                    const num = Number(val);
+                    if (scopedQStats[id] && num >= 1 && num <= 5) {
+                        scopedQStats[id].sum += num;
+                        scopedQStats[id].count += 1;
+                        scopedQStats[id].counts[num] += 1;
+                    }
+                });
+            });
 
-            let totalScoreSum = 0;
-            let totalScoreItems = 0;
+            let overallSum = 0;
+            let overallCount = 0;
+            for (let i = 1; i <= 18; i++) {
+                if (qStats[i].count > 0) {
+                    qStats[i].avg = qStats[i].sum / qStats[i].count;
+                    overallSum += qStats[i].sum;
+                    overallCount += qStats[i].count;
+                }
+                if (scopedQStats[i].count > 0) {
+                    scopedQStats[i].avg = scopedQStats[i].sum / scopedQStats[i].count;
+                }
+            }
+
+            // KPI 2 & 3: Overall Average & Percentage
+            const overallAvg = overallCount > 0 ? (overallSum / overallCount) : 0;
+            const overallPct = (overallAvg / 5) * 100;
+            document.getElementById('kpi-avg').textContent = overallAvg.toFixed(2);
+            document.getElementById('kpi-percent').textContent = `${overallPct.toFixed(1)}%`;
+
+            let ratingLevelText = 'ไม่มีข้อมูล';
+            if (overallCount > 0) {
+                if (overallAvg >= 4.5) ratingLevelText = 'ดีมาก (พึงพอใจมากที่สุด)';
+                else if (overallAvg >= 3.5) ratingLevelText = 'ดี (พึงพอใจ)';
+                else if (overallAvg >= 2.5) ratingLevelText = 'ปานกลาง';
+                else ratingLevelText = 'ควรปรับปรุง';
+            }
+            document.getElementById('kpi-rating-text').textContent = `ระดับ: ${ratingLevelText}`;
+
+            // Calculate Dimension Averages (4 Dimensions)
             const dimLabels = [];
             const dimAverages = [];
-
-            SURVEY_SECTIONS.forEach(sec => {
+            SURVEY_SECTIONS.forEach((sec, idx) => {
                 let dSum = 0;
                 let dCount = 0;
                 sec.questions.forEach(q => {
-                    const st = qStats[q.id];
-                    dSum += st.sum;
-                    dCount += st.count;
+                    dSum += qStats[q.id].sum;
+                    dCount += qStats[q.id].count;
                 });
-                totalScoreSum += dSum;
-                totalScoreItems += dCount;
-
-                dimLabels.push(sec.title.replace(/^ด้าน/, ''));
-                dimAverages.push(dCount > 0 ? Number((dSum / dCount).toFixed(2)) : 0);
+                const dAvg = dCount > 0 ? parseFloat((dSum / dCount).toFixed(2)) : 0;
+                dimLabels.push(`ด้านที่ ${idx + 1}: ${sec.title.replace('ด้าน', '')}`);
+                dimAverages.push(dAvg);
             });
 
+            // Render Bar Chart (Chart.js)
             const emptyNotice = document.getElementById('chart-empty-notice');
-            if (totalCount === 0) {
-                emptyNotice.classList.remove('hidden');
-            } else {
-                emptyNotice.classList.add('hidden');
+            if (emptyNotice) {
+                emptyNotice.classList.toggle('hidden', total > 0);
             }
             renderDimensionChart(dimLabels, dimAverages);
-            renderYearlyMonthlyBreakdown();
 
-            const overallAvg = totalScoreItems > 0 ? (totalScoreSum / totalScoreItems) : 0;
-            const overallPercent = (overallAvg / 5) * 100;
-            const overallLevel = getSatisfactionLevelLabel(overallAvg);
+            // Render Yearly 12-Month Breakdown Chart & Table
+            renderYearlyMonthlySummary(allResponses);
 
-            document.getElementById('kpi-avg').textContent = overallAvg.toFixed(2);
-            document.getElementById('kpi-percent').textContent = `${overallPercent.toFixed(1)}%`;
-            document.getElementById('kpi-rating-text').textContent = `ระดับ: ${overallLevel.text}`;
-
+            // Render 18-Question Breakdown Table
             const tbody = document.getElementById('questions-summary-tbody');
             tbody.innerHTML = '';
 
-            SURVEY_SECTIONS.forEach(sec => {
-                const secRow = document.createElement('tr');
-                secRow.className = 'bg-emerald-50/80 font-display font-bold text-navy-900';
-                secRow.innerHTML = `<td colspan="6" class="py-2.5 px-4 text-xs sm:text-sm">${sec.title}</td>`;
-                tbody.appendChild(secRow);
+            SURVEY_SECTIONS.forEach((sec, sIdx) => {
+                const headerTr = document.createElement('tr');
+                headerTr.className = 'bg-emerald-50/90 font-display font-semibold text-navy-900';
+                headerTr.innerHTML = `
+                    <td colspan="11" class="py-2.5 px-4 border-y border-emerald-200">
+                        ด้านที่ ${sIdx + 1}: ${sec.title}
+                    </td>
+                `;
+                tbody.appendChild(headerTr);
 
                 sec.questions.forEach(q => {
-                    const stat = qStats[q.id];
-                    const avg = stat.count > 0 ? (stat.sum / stat.count) : 0;
-                    const pct = stat.count > 0 ? ((avg / 5) * 100) : 0;
-                    const level = getSatisfactionLevelLabel(avg);
+                    const stat = scopedQStats[q.id];
+                    const avgVal = stat.count > 0 ? stat.avg.toFixed(2) : '-';
+                    const pctVal = stat.count > 0 ? `${((stat.avg / 5) * 100).toFixed(1)}%` : '-';
+                    const barWidth = stat.count > 0 ? Math.min(100, Math.max(0, (stat.avg / 5) * 100)) : 0;
+
+                    let badgeHtml = '<span class="px-2.5 py-0.5 rounded-full text-xs bg-slate-100 text-slate-500">ไม่มีข้อมูล</span>';
+                    if (stat.count > 0) {
+                        if (stat.avg >= 4.5) badgeHtml = '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">ดีมาก</span>';
+                        else if (stat.avg >= 3.5) badgeHtml = '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-100 text-teal-800">ดี</span>';
+                        else if (stat.avg >= 2.5) badgeHtml = '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">ปานกลาง</span>';
+                        else badgeHtml = '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">ควรปรับปรุง</span>';
+                    }
 
                     const tr = document.createElement('tr');
                     tr.className = 'hover:bg-slate-50 transition-colors';
                     tr.innerHTML = `
-                        <td class="py-3 px-4 text-center font-semibold text-navy-900">${q.id}</td>
-                        <td class="py-3 px-4 text-slate-700">
-                            <div class="font-medium">${q.text.replace(/^\d+\.\s*/, '')}</div>
+                        <td class="py-3 px-3 text-center font-semibold text-slate-600">${q.id}</td>
+                        <td class="py-3 px-4 text-slate-800">
+                            <div>${q.text}</div>
                             <div class="w-full bg-slate-100 rounded-full h-1.5 mt-1.5 overflow-hidden">
-                                <div class="bg-emerald-600 h-1.5 rounded-full transition-all duration-500" style="width: ${pct.toFixed(1)}%"></div>
+                                <div class="bg-emerald-600 h-1.5 rounded-full transition-all duration-500" style="width: ${barWidth}%"></div>
                             </div>
                         </td>
-                        <td class="py-3 px-4 text-center text-slate-600">${stat.count.toLocaleString()}</td>
-                        <td class="py-3 px-4 text-center font-bold font-display text-navy-900">${stat.count > 0 ? avg.toFixed(2) : '-'}</td>
-                        <td class="py-3 px-4 text-center text-slate-600">${stat.count > 0 ? pct.toFixed(1) + '%' : '-'}</td>
-                        <td class="py-3 px-4 text-center">
-                            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium border ${level.badgeClass}">
-                                ${level.text}
-                            </span>
-                        </td>
+                        <td class="py-3 px-2 text-center font-medium text-emerald-800 bg-emerald-50/40">${stat.counts[5]}</td>
+                        <td class="py-3 px-2 text-center font-medium text-teal-800">${stat.counts[4]}</td>
+                        <td class="py-3 px-2 text-center font-medium text-amber-700 bg-amber-50/30">${stat.counts[3]}</td>
+                        <td class="py-3 px-2 text-center font-medium text-orange-700">${stat.counts[2]}</td>
+                        <td class="py-3 px-2 text-center font-medium text-red-700 bg-red-50/30">${stat.counts[1]}</td>
+                        <td class="py-3 px-3 text-center font-semibold text-slate-700">${stat.count}</td>
+                        <td class="py-3 px-3 text-center font-bold font-display text-navy-900">${avgVal}</td>
+                        <td class="py-3 px-3 text-center font-semibold text-emerald-700">${pctVal}</td>
+                        <td class="py-3 px-3 text-center">${badgeHtml}</td>
                     `;
                     tbody.appendChild(tr);
                 });
             });
 
-            const otherTextsList = document.getElementById('other-texts-list');
-            const otherItems = [];
-            const otherLabelMap = {
+            // Render "Other (Please specify)" texts from Q5, Q10, Q15, Q18
+            const otherEntries = [];
+            const otherQuestionMap = {
                 5: 'ข้อ 5 (ด้านกระบวนการฯ)',
                 10: 'ข้อ 10 (ด้านเจ้าหน้าที่ฯ)',
                 15: 'ข้อ 15 (ด้านสถานที่ฯ)',
                 18: 'ข้อ 18 (ด้านอื่น ๆ)'
             };
-
             [...responses].reverse().forEach(r => {
                 if (r.otherTexts) {
-                    Object.entries(r.otherTexts).forEach(([qId, txt]) => {
-                        if (txt && txt.trim()) {
-                            otherItems.push({
-                                label: otherLabelMap[qId] || `ข้อ ${qId}`,
-                                text: txt.trim(),
-                                dateStr: r.dateStr,
-                                topic: r.serviceTopic
+                    [5, 10, 15, 18].forEach(qId => {
+                        if (r.otherTexts[qId] && r.otherTexts[qId].trim() !== '') {
+                            otherEntries.push({
+                                qLabel: otherQuestionMap[qId],
+                                text: r.otherTexts[qId],
+                                score: r.scores ? r.scores[qId] : null,
+                                dateStr: r.dateStr || '-',
+                                topic: r.serviceTopic || '-'
                             });
                         }
                     });
                 }
             });
 
-            document.getElementById('other-text-count').textContent = `${otherItems.length} รายการ`;
-            if (otherItems.length === 0) {
-                otherTextsList.innerHTML = `<p class="text-xs sm:text-sm text-slate-400 text-center py-8">ยังไม่มีข้อความระบุเพิ่มเติมในข้อ "อื่น ๆ"</p>`;
+            document.getElementById('other-text-count').textContent = `${otherEntries.length} รายการ`;
+            const otherListEl = document.getElementById('other-texts-list');
+            if (otherEntries.length === 0) {
+                otherListEl.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">ยังไม่มีข้อมูลระบุเพิ่มเติมในข้อ "อื่น ๆ"</div>`;
             } else {
-                otherTextsList.innerHTML = otherItems.map(item => `
-                    <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80 text-sm">
-                        <div class="flex items-center justify-between text-xs text-emerald-800 font-semibold mb-1">
-                            <span>${item.label}</span>
-                            <span class="text-slate-400 font-normal">${item.dateStr || ''}</span>
+                otherListEl.innerHTML = otherEntries.map(item => `
+                    <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
+                        <div class="flex items-center justify-between text-xs text-emerald-900 font-semibold mb-1">
+                            <span>${item.qLabel}</span>
+                            ${item.score ? `<span class="px-2 py-0.5 rounded bg-navy-800 text-gold-300">คะแนน: ${item.score}/5</span>` : ''}
                         </div>
-                        <p class="text-slate-800">${escapeHtml(item.text)}</p>
-                        <p class="text-[11px] text-slate-500 mt-1">เรื่อง: ${escapeHtml(item.topic || '-')}</p>
+                        <p class="text-sm text-slate-800 leading-relaxed">"${escapeHtml(item.text)}"</p>
+                        <div class="text-[11px] text-slate-500 mt-1.5">วันที่ ${escapeHtml(item.dateStr)} • ${escapeHtml(item.topic)}</div>
                     </div>
                 `).join('');
             }
 
-            const suggestionsList = document.getElementById('suggestions-list');
-            const suggestionItems = [...responses]
-                .reverse()
-                .filter(r => r.suggestions && r.suggestions.trim() !== '');
+            // Render Suggestions List (Part 3)
+            const withSuggestions = [...responses].reverse().filter(r => r.suggestions && r.suggestions.trim() !== '');
+            document.getElementById('suggestion-count').textContent = `${withSuggestions.length} รายการ`;
+            const suggListEl = document.getElementById('suggestions-list');
 
-            document.getElementById('suggestion-count').textContent = `${suggestionItems.length} รายการ`;
-            if (suggestionItems.length === 0) {
-                suggestionsList.innerHTML = `<p class="text-xs sm:text-sm text-slate-400 text-center py-8">ยังไม่มีข้อเสนอแนะเพิ่มเติมในระบบ</p>`;
+            if (withSuggestions.length === 0) {
+                suggListEl.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">ยังไม่มีข้อเสนอแนะเพิ่มเติม</div>`;
             } else {
-                suggestionsList.innerHTML = suggestionItems.map(item => `
-                    <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80 text-sm">
-                        <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
-                            <span class="font-medium text-navy-800">${escapeHtml(item.serviceTopic || '-')}</span>
-                            <span>${item.dateStr || ''}</span>
+                suggListEl.innerHTML = withSuggestions.map(item => `
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <p class="text-sm text-slate-800 leading-relaxed">"${escapeHtml(item.suggestions)}"</p>
+                        <div class="flex items-center justify-between text-xs text-slate-500 mt-2 pt-2 border-t border-slate-200/60">
+                            <span>เรื่อง: ${escapeHtml(item.serviceTopic || '-')}</span>
+                            <span>${escapeHtml(item.dateStr || '')}</span>
                         </div>
-                        <p class="text-slate-800 leading-relaxed">"${escapeHtml(item.suggestions.trim())}"</p>
                     </div>
                 `).join('');
             }
 
-            const recentLogsList = document.getElementById('recent-logs-list');
-            const recentItems = [...responses].reverse().slice(0, 15);
-
-            if (recentItems.length === 0) {
-                recentLogsList.innerHTML = `<p class="text-xs sm:text-sm text-slate-400 text-center py-8">ยังไม่มีประวัติการส่งแบบสำรวจ</p>`;
+            // Render Recent Submissions Log
+            const logsEl = document.getElementById('recent-logs-list');
+            const recentTen = [...responses].reverse().slice(0, 10);
+            if (recentTen.length === 0) {
+                logsEl.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">ยังไม่มีประวัติการติดต่อในระบบ</div>`;
             } else {
-                recentLogsList.innerHTML = recentItems.map(item => {
-                    const scoreVals = item.scores ? Object.values(item.scores) : [];
-                    const itemAvg = scoreVals.length > 0
-                        ? (scoreVals.reduce((a, b) => a + b, 0) / scoreVals.length).toFixed(2)
-                        : '0.00';
+                logsEl.innerHTML = recentTen.map(item => {
+                    const vals = Object.values(item.scores || {});
+                    const itemAvg = vals.length > 0 ? (vals.reduce((a, b) => a + Number(b), 0) / vals.length).toFixed(2) : '-';
                     return `
-                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2 text-xs">
+                        <div class="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3 hover:bg-slate-50 transition">
                             <div class="min-w-0">
-                                <p class="font-semibold text-navy-900 truncate">${escapeHtml(item.serviceTopic || '-')}</p>
-                                <p class="text-slate-500 mt-0.5">${item.dateStr || ''} • ${escapeHtml(item.visitFrequency || '')} • ช่อง ${escapeHtml(item.serviceChannel || '-')}</p>
+                                <p class="text-sm font-semibold text-navy-900 truncate">${escapeHtml(item.serviceTopic || 'ไม่ระบุเรื่อง')}</p>
+                                <p class="text-xs text-slate-500 mt-0.5">
+                                    ${escapeHtml(item.visitFrequency || '')} • ช่องบริการ: ${escapeHtml(item.serviceChannel || '-')} • วันที่ ${escapeHtml(item.dateStr || '-')}
+                                </p>
                             </div>
-                            <span class="px-2.5 py-1 rounded-lg bg-navy-800 text-gold-400 font-display font-bold flex-shrink-0">
-                                ★ ${itemAvg}
-                            </span>
+                            <div class="flex-shrink-0 text-right">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-navy-900 text-gold-400 font-display font-bold text-xs">
+                                    ★ ${itemAvg}
+                                </span>
+                            </div>
                         </div>
                     `;
                 }).join('');
             }
         }
 
-        // Escape special HTML characters before rendering user-submitted strings
-        function escapeHtml(str) {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        // Render bar chart comparing average scores across the 4 evaluation dimensions
         function renderDimensionChart(labels, dataValues) {
             const canvas = document.getElementById('dimensionBarChart');
             if (!canvas || typeof Chart === 'undefined') return;
@@ -1829,15 +1947,15 @@
                         label: 'คะแนนเฉลี่ย (เต็ม 5.00)',
                         data: dataValues,
                         backgroundColor: [
-                            'rgba(6, 95, 70, 0.88)',
-                            'rgba(4, 120, 87, 0.88)',
-                            'rgba(5, 150, 105, 0.88)',
-                            'rgba(202, 138, 4, 0.88)'
+                            'rgba(6, 78, 59, 0.88)',
+                            'rgba(21, 128, 61, 0.88)',
+                            'rgba(22, 163, 74, 0.88)',
+                            'rgba(212, 175, 55, 0.90)'
                         ],
                         borderColor: [
-                            '#064e3b',
-                            '#065f46',
-                            '#047857',
+                            '#022c22',
+                            '#14532d',
+                            '#15803d',
                             '#a16207'
                         ],
                         borderWidth: 1.5,
@@ -1852,20 +1970,32 @@
                         y: {
                             beginAtZero: true,
                             max: 5,
-                            ticks: { stepSize: 1, font: { family: 'Sarabun' } },
-                            grid: { color: 'rgba(148, 163, 184, 0.2)' }
+                            ticks: {
+                                stepSize: 1,
+                                font: { family: 'Prompt', size: 12 }
+                            },
+                            grid: { color: '#e2e8f0' }
                         },
                         x: {
-                            ticks: { font: { family: 'Prompt', size: 12 } },
+                            ticks: {
+                                font: { family: 'Sarabun', size: 12, weight: '600' }
+                            },
                             grid: { display: false }
                         }
                     },
                     plugins: {
-                        legend: { display: false },
+                        legend: {
+                            display: false
+                        },
                         tooltip: {
+                            backgroundColor: '#064e3b',
+                            titleFont: { family: 'Prompt', size: 13 },
+                            bodyFont: { family: 'Sarabun', size: 13 },
                             callbacks: {
                                 label: function(context) {
-                                    return ` คะแนนเฉลี่ย: ${Number(context.raw).toFixed(2)} / 5.00`;
+                                    const val = context.parsed.y || 0;
+                                    const pct = ((val / 5) * 100).toFixed(1);
+                                    return ` คะแนนเฉลี่ย: ${val.toFixed(2)} / 5.00 (${pct}%)`;
                                 }
                             }
                         }
@@ -1874,85 +2004,78 @@
             });
         }
 
-        // Aggregate statistics for each Thai month (January - December)
-        function getYearlyMonthlyStats() {
-            const allResponses = getResponses();
-            const yearFilterEl = document.getElementById('filter-year');
-            const selectedYear = yearFilterEl ? yearFilterEl.value : 'ALL';
-            const yearTitle = selectedYear !== 'ALL' ? `ประจำปี พ.ศ. ${selectedYear}` : 'ทุกปี พ.ศ. (รวมทุกปี)';
-
-            const monthlyStats = THAI_MONTHS.map(monthName => {
-                const monthRecords = allResponses.filter(r => {
-                    const parts = (r.dateStr || '').trim().split(/\s+/);
-                    const rMonth = r.visitMonth || parts[1] || '';
-                    const rYear = String(r.visitYear || parts[2] || '');
-                    const matchMonth = rMonth === monthName;
-                    const matchYear = (selectedYear === 'ALL') || (rYear === selectedYear);
+        function computeMonthlyStatsForYear(allResponses, selectedYear) {
+            return THAI_MONTHS.map(mName => {
+                const subset = allResponses.filter(item => {
+                    const matchMonth = item.visitMonth === mName;
+                    const matchYear = (selectedYear === 'ALL') || (String(item.visitYear) === String(selectedYear));
                     return matchMonth && matchYear;
                 });
+                const count = subset.length;
+                const firstTime = subset.filter(r => r.visitFrequency === 'ครั้งแรก').length;
+                const repeat = subset.filter(r => r.visitFrequency === 'มากกว่า 1 ครั้ง').length;
 
                 let sum = 0;
-                let items = 0;
-                let firstTime = 0;
-                let repeat = 0;
-
-                monthRecords.forEach(r => {
-                    if (r.visitFrequency === 'ครั้งแรก') firstTime++;
-                    else repeat++;
-
-                    if (r.scores) {
-                        Object.values(r.scores).forEach(val => {
-                            if (typeof val === 'number') {
-                                sum += val;
-                                items++;
-                            }
-                        });
-                    }
+                let scoreCount = 0;
+                subset.forEach(r => {
+                    if (!r.scores) return;
+                    Object.values(r.scores).forEach(v => {
+                        const num = Number(v);
+                        if (num >= 1 && num <= 5) {
+                            sum += num;
+                            scoreCount += 1;
+                        }
+                    });
                 });
-
-                const avg = items > 0 ? Number((sum / items).toFixed(2)) : 0;
-                const pct = items > 0 ? Number(((avg / 5) * 100).toFixed(1)) : 0;
-                return {
-                    month: monthName,
-                    count: monthRecords.length,
-                    firstTime,
-                    repeat,
-                    avg,
-                    pct,
-                    level: getSatisfactionLevelLabel(avg)
-                };
+                const avg = scoreCount > 0 ? (sum / scoreCount) : 0;
+                const pct = (avg / 5) * 100;
+                let level = 'ไม่มีข้อมูล';
+                if (scoreCount > 0) {
+                    if (avg >= 4.5) level = 'ดีมาก';
+                    else if (avg >= 3.5) level = 'ดี';
+                    else if (avg >= 2.5) level = 'ปานกลาง';
+                    else level = 'ควรปรับปรุง';
+                }
+                return { month: mName, count, firstTime, repeat, avg, pct, level, hasData: scoreCount > 0 };
             });
-
-            return { yearTitle, selectedYear, monthlyStats };
         }
 
-        // Render monthly trend chart and full-year monthly table
-        function renderYearlyMonthlyBreakdown() {
-            const { yearTitle, monthlyStats } = getYearlyMonthlyStats();
+        function renderYearlyMonthlySummary(allResponses) {
+            const selectedYear = document.getElementById('filter-year')?.value || 'ALL';
             const titleEl = document.getElementById('yearly-overview-title');
-            if (titleEl) titleEl.textContent = yearTitle;
-
-            const tbody = document.getElementById('yearly-monthly-tbody');
-            if (tbody) {
-                tbody.innerHTML = monthlyStats.map(m => `
-                    <tr class="hover:bg-slate-50 transition-colors ${m.count > 0 ? 'bg-white' : 'bg-slate-50/40 text-slate-400'}">
-                        <td class="py-2.5 px-3 font-medium ${m.count > 0 ? 'text-navy-900' : 'text-slate-500'}">${m.month}</td>
-                        <td class="py-2.5 px-3 text-center font-semibold">${m.count > 0 ? m.count.toLocaleString() : '0'}</td>
-                        <td class="py-2.5 px-3 text-center text-xs">${m.count > 0 ? `${m.firstTime} / ${m.repeat}` : '-'}</td>
-                        <td class="py-2.5 px-3 text-center font-bold font-display ${m.count > 0 ? 'text-emerald-800' : ''}">${m.count > 0 ? m.avg.toFixed(2) : '-'}</td>
-                        <td class="py-2.5 px-3 text-center">${m.count > 0 ? m.pct.toFixed(1) + '%' : '-'}</td>
-                        <td class="py-2.5 px-3 text-center">
-                            <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium border ${m.level.badgeClass}">
-                                ${m.level.text}
-                            </span>
-                        </td>
-                    </tr>
-                `).join('');
+            if (titleEl) {
+                titleEl.textContent = selectedYear === 'ALL' ? 'ทุกปี พ.ศ. รวมกัน' : `ประจำปี พ.ศ. ${selectedYear}`;
             }
 
+            const monthlyStats = computeMonthlyStatsForYear(allResponses, selectedYear);
+
+            // Render 12-Month Table
+            const tbody = document.getElementById('yearly-monthly-tbody');
+            if (tbody) {
+                tbody.innerHTML = monthlyStats.map(st => {
+                    let levelBadge = '<span class="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-400">-</span>';
+                    if (st.hasData) {
+                        if (st.avg >= 4.5) levelBadge = '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">ดีมาก</span>';
+                        else if (st.avg >= 3.5) levelBadge = '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-100 text-teal-800">ดี</span>';
+                        else if (st.avg >= 2.5) levelBadge = '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">ปานกลาง</span>';
+                        else levelBadge = '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">ควรปรับปรุง</span>';
+                    }
+                    return `
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="py-2.5 px-3 font-medium text-slate-800">${st.month}</td>
+                            <td class="py-2.5 px-3 text-center font-semibold text-navy-900">${st.count > 0 ? st.count.toLocaleString() : '0'}</td>
+                            <td class="py-2.5 px-3 text-center text-xs text-slate-600">${st.firstTime} / ${st.repeat}</td>
+                            <td class="py-2.5 px-3 text-center font-bold font-display text-navy-900">${st.hasData ? st.avg.toFixed(2) : '-'}</td>
+                            <td class="py-2.5 px-3 text-center font-semibold text-emerald-700">${st.hasData ? st.pct.toFixed(1) + '%' : '-'}</td>
+                            <td class="py-2.5 px-3 text-center">${levelBadge}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // Render 12-Month Dual Chart (Respondent Count Bar + Average Score Line)
             const canvas = document.getElementById('monthlyTrendChart');
             if (!canvas || typeof Chart === 'undefined') return;
-
             if (monthlyTrendChartInstance) {
                 monthlyTrendChartInstance.destroy();
             }
@@ -1961,24 +2084,27 @@
             monthlyTrendChartInstance = new Chart(ctx, {
                 type: 'bar',
                 data: {
-                    labels: monthlyStats.map(m => m.month),
+                    labels: THAI_MONTHS_SHORT,
                     datasets: [
                         {
                             type: 'line',
                             label: 'คะแนนเฉลี่ย (เต็ม 5.00)',
-                            data: monthlyStats.map(m => m.avg),
-                            borderColor: '#ca8a04',
-                            backgroundColor: '#eab308',
+                            data: monthlyStats.map(s => s.hasData ? parseFloat(s.avg.toFixed(2)) : null),
+                            borderColor: '#d4af37',
+                            backgroundColor: '#d4af37',
                             borderWidth: 2.5,
                             pointRadius: 4,
                             tension: 0.25,
+                            spanGaps: true,
                             yAxisID: 'yScore'
                         },
                         {
                             type: 'bar',
                             label: 'จำนวนผู้ตอบแบบสำรวจ (คน)',
-                            data: monthlyStats.map(m => m.count),
-                            backgroundColor: 'rgba(6, 95, 70, 0.8)',
+                            data: monthlyStats.map(s => s.count),
+                            backgroundColor: 'rgba(21, 128, 61, 0.78)',
+                            borderColor: '#064e3b',
+                            borderWidth: 1,
                             borderRadius: 6,
                             barPercentage: 0.55,
                             yAxisID: 'yCount'
@@ -1988,245 +2114,377 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
                     scales: {
-                        yScore: {
+                        yCount: {
                             type: 'linear',
                             position: 'left',
                             beginAtZero: true,
-                            max: 5,
-                            ticks: { stepSize: 1, font: { family: 'Sarabun' } },
-                            title: { display: true, text: 'คะแนนเฉลี่ย', font: { family: 'Prompt', size: 11 } }
+                            ticks: { precision: 0, font: { family: 'Prompt', size: 11 } },
+                            title: { display: true, text: 'จำนวนผู้ตอบ (คน)', font: { family: 'Sarabun', size: 11 } },
+                            grid: { color: '#e2e8f0' }
                         },
-                        yCount: {
+                        yScore: {
                             type: 'linear',
                             position: 'right',
-                            beginAtZero: true,
-                            ticks: { precision: 0, font: { family: 'Sarabun' } },
-                            grid: { drawOnChartArea: false },
-                            title: { display: true, text: 'จำนวนผู้ตอบ (คน)', font: { family: 'Prompt', size: 11 } }
+                            min: 0,
+                            max: 5,
+                            ticks: { stepSize: 1, font: { family: 'Prompt', size: 11 } },
+                            title: { display: true, text: 'คะแนนเฉลี่ย', font: { family: 'Sarabun', size: 11 } },
+                            grid: { drawOnChartArea: false }
                         },
                         x: {
-                            ticks: { font: { family: 'Sarabun', size: 11 } },
+                            ticks: { font: { family: 'Sarabun', size: 12, weight: '600' } },
                             grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { font: { family: 'Sarabun', size: 12 } }
                         }
                     }
                 }
             });
         }
 
-        // Export multi-sheet Excel (.xlsx) workbook using SheetJS
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // 8. Export Native Excel (.xlsx) for Official Meeting Report
         function exportToExcel() {
-            const { filtered: responses, periodLabel, selectedMonth, selectedYear } = getFilteredResponses();
             if (typeof XLSX === 'undefined') {
                 exportToCSV();
                 return;
             }
 
-            const totalCount = responses.length;
+            const allResponses = getResponses();
+            const responses = getFilteredResponses();
+            const periodText = getActivePeriodDescription();
+            const total = responses.length;
+            const firstTimeCount = responses.filter(r => r.visitFrequency === 'ครั้งแรก').length;
+            const repeatCount = responses.filter(r => r.visitFrequency === 'มากกว่า 1 ครั้ง').length;
+
+            // Compute stats per question (Filtered & All-time)
             const qStats = {};
+            const allTimeQStats = {};
             for (let i = 1; i <= 18; i++) {
-                qStats[i] = { sum: 0, count: 0 };
+                qStats[i] = { sum: 0, count: 0, avg: 0, counts: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } };
+                allTimeQStats[i] = { sum: 0, count: 0, avg: 0, counts: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } };
             }
 
-            let firstTimeCount = 0;
-            let repeatCount = 0;
-
             responses.forEach(r => {
-                if (r.visitFrequency === 'ครั้งแรก') firstTimeCount++;
-                else repeatCount++;
+                if (!r.scores) return;
+                Object.entries(r.scores).forEach(([qId, val]) => {
+                    const id = parseInt(qId, 10);
+                    const num = Number(val);
+                    if (qStats[id] && num >= 1 && num <= 5) {
+                        qStats[id].sum += num;
+                        qStats[id].count += 1;
+                        qStats[id].counts[num] += 1;
+                    }
+                });
+            });
 
-                if (r.scores) {
-                    Object.entries(r.scores).forEach(([qId, val]) => {
-                        const numId = parseInt(qId, 10);
-                        if (qStats[numId] && typeof val === 'number') {
-                            qStats[numId].sum += val;
-                            qStats[numId].count += 1;
-                        }
-                    });
+            allResponses.forEach(r => {
+                if (!r.scores) return;
+                Object.entries(r.scores).forEach(([qId, val]) => {
+                    const id = parseInt(qId, 10);
+                    const num = Number(val);
+                    if (allTimeQStats[id] && num >= 1 && num <= 5) {
+                        allTimeQStats[id].sum += num;
+                        allTimeQStats[id].count += 1;
+                        allTimeQStats[id].counts[num] += 1;
+                    }
+                });
+            });
+
+            let overallSum = 0;
+            let overallCount = 0;
+            for (let i = 1; i <= 18; i++) {
+                if (qStats[i].count > 0) {
+                    qStats[i].avg = qStats[i].sum / qStats[i].count;
+                    overallSum += qStats[i].sum;
+                    overallCount += qStats[i].count;
                 }
-            });
-
-            let totalScoreSum = 0;
-            let totalScoreItems = 0;
-            Object.values(qStats).forEach(st => {
-                totalScoreSum += st.sum;
-                totalScoreItems += st.count;
-            });
-
-            const overallAvg = totalScoreItems > 0 ? (totalScoreSum / totalScoreItems) : 0;
+                if (allTimeQStats[i].count > 0) {
+                    allTimeQStats[i].avg = allTimeQStats[i].sum / allTimeQStats[i].count;
+                }
+            }
+            const overallAvg = overallCount > 0 ? (overallSum / overallCount) : 0;
             const overallPct = (overallAvg / 5) * 100;
-            const overallLevel = getSatisfactionLevelLabel(overallAvg).text;
 
-            const summarySheetData = [
-                ['รายงานสรุปผลการประเมินความพึงพอใจของผู้รับบริการ (สำหรับนำเข้าที่ประชุม)'],
-                ['สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน กรมที่ดิน กระทรวงมหาดไทย'],
-                [`ช่วงเวลาที่สรุปผล: ${periodLabel}`],
-                [`วันที่ออกรายงาน: ${getFormattedThaiDateTime()}`],
+            const wb = XLSX.utils.book_new();
+
+            // Sheet 1: Official Meeting Summary Report (Selected Period / Monthly)
+            const summaryRows = [
+                ['รายงานสรุปผลการประเมินความพึงพอใจของผู้รับบริการ'],
+                ['สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน (เอกสารประกอบการประชุม)'],
+                [`ช่วงเวลาที่รายงาน: ${periodText}`],
+                [`วันที่ส่งออกข้อมูล: ${getFormattedThaiDateTime()}`],
                 [],
                 ['1. สรุปภาพรวมผลการประเมิน'],
-                ['จำนวนผู้ตอบแบบสำรวจในงวดนี้ (คน)', totalCount],
-                ['คะแนนความพึงพอใจเฉลี่ยรวม (เต็ม 5.00)', Number(overallAvg.toFixed(2))],
-                ['ร้อยละความพึงพอใจภาพรวม (%)', `${overallPct.toFixed(1)}%`],
-                ['ระดับคุณภาพการให้บริการภาพรวม', overallLevel],
+                ['รายการ', 'ผลลัพธ์'],
+                ['จำนวนผู้ตอบแบบสำรวจทั้งหมด (คน)', total],
                 ['ผู้มาติดต่อครั้งแรก (คน)', firstTimeCount],
                 ['ผู้มาติดต่อมากกว่า 1 ครั้ง (คน)', repeatCount],
+                ['คะแนนความพึงพอใจเฉลี่ยรวม (เต็ม 5.00)', Number(overallAvg.toFixed(2))],
+                ['ร้อยละความพึงพอใจ (%)', `${overallPct.toFixed(1)}%`],
                 [],
-                ['2. ตารางสรุปผลการประเมินรายข้อ (ครบทั้ง 18 ข้อ)'],
-                ['ข้อที่', 'ด้าน / รายการประเมิน', 'จำนวนผู้ประเมิน (คน)', 'คะแนนเฉลี่ย (เต็ม 5.00)', 'ร้อยละ (%)', 'ระดับคุณภาพ']
+                ['2. ตารางสรุปคะแนนความพึงพอใจรายข้อ (แยกจำนวนคนในแต่ละระดับคะแนน)'],
+                ['ข้อที่', 'ด้านที่ประเมิน', 'รายการประเมิน', 'พอใจมาก (5)', 'พอใจ (4)', 'ปานกลาง (3)', 'ไม่พอใจ (2)', 'ไม่พอใจมาก (1)', 'รวมผู้ประเมิน (คน)', 'คะแนนเฉลี่ย', 'ร้อยละ (%)', 'ระดับคุณภาพ']
             ];
 
-            SURVEY_SECTIONS.forEach(sec => {
-                summarySheetData.push(['', sec.title, '', '', '', '']);
+            SURVEY_SECTIONS.forEach((sec, sIdx) => {
                 sec.questions.forEach(q => {
                     const st = qStats[q.id];
-                    const avg = st.count > 0 ? (st.sum / st.count) : 0;
-                    const pct = st.count > 0 ? ((avg / 5) * 100) : 0;
-                    const lvl = getSatisfactionLevelLabel(avg).text;
-                    summarySheetData.push([
+                    const avgNum = st.count > 0 ? Number(st.avg.toFixed(2)) : 0;
+                    const pctStr = st.count > 0 ? `${((st.avg / 5) * 100).toFixed(1)}%` : '-';
+                    let level = 'ไม่มีข้อมูล';
+                    if (st.count > 0) {
+                        if (st.avg >= 4.5) level = 'ดีมาก';
+                        else if (st.avg >= 3.5) level = 'ดี';
+                        else if (st.avg >= 2.5) level = 'ปานกลาง';
+                        else level = 'ควรปรับปรุง';
+                    }
+                    summaryRows.push([
                         q.id,
-                        q.text.replace(/^\d+\.\s*/, ''),
+                        `ด้านที่ ${sIdx + 1}: ${sec.title}`,
+                        q.text,
+                        st.counts[5],
+                        st.counts[4],
+                        st.counts[3],
+                        st.counts[2],
+                        st.counts[1],
                         st.count,
-                        st.count > 0 ? Number(avg.toFixed(2)) : '-',
-                        st.count > 0 ? `${pct.toFixed(1)}%` : '-',
-                        lvl
+                        st.count > 0 ? avgNum : '-',
+                        pctStr,
+                        level
                     ]);
                 });
             });
 
-            const wsSummary = XLSX.utils.aoa_to_sheet(summarySheetData);
+            const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
             wsSummary['!cols'] = [
-                { wch: 10 }, { wch: 68 }, { wch: 22 }, { wch: 24 }, { wch: 16 }, { wch: 18 }
+                { wch: 8 },
+                { wch: 36 },
+                { wch: 52 },
+                { wch: 13 },
+                { wch: 11 },
+                { wch: 12 },
+                { wch: 12 },
+                { wch: 15 },
+                { wch: 16 },
+                { wch: 14 },
+                { wch: 14 },
+                { wch: 16 }
             ];
+            XLSX.utils.book_append_sheet(wb, wsSummary, 'สรุปผลเข้าที่ประชุม');
 
-            const { yearTitle, monthlyStats } = getYearlyMonthlyStats();
-            const yearlySheetData = [
-                [`สรุปผลการประเมินความพึงพอใจแยกรายเดือนตลอดทั้งปี (${yearTitle})`],
-                ['สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน กรมที่ดิน กระทรวงมหาดไทย'],
+            // Sheet 1.5: All-Time Question Breakdown Summary
+            const allTimeRows = [
+                ['รายงานสรุปผลการประเมินรายข้อ (รวมทั้งหมดทุกช่วงเวลา)'],
+                ['สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน'],
+                [`จำนวนผู้เข้ามากรอกข้อมูลทั้งหมด: ${allResponses.length} คน | วันที่ส่งออก: ${getFormattedThaiDateTime()}`],
                 [],
-                ['เดือน', 'ผู้ตอบแบบสำรวจ (คน)', 'ติดต่อครั้งแรก (คน)', 'มากกว่า 1 ครั้ง (คน)', 'คะแนนเฉลี่ย (เต็ม 5.00)', 'ร้อยละ (%)', 'ระดับคุณภาพ']
+                ['ข้อที่', 'ด้านที่ประเมิน', 'รายการประเมิน', 'พอใจมาก (5)', 'พอใจ (4)', 'ปานกลาง (3)', 'ไม่พอใจ (2)', 'ไม่พอใจมาก (1)', 'รวมผู้ประเมิน (คน)', 'คะแนนเฉลี่ย', 'ร้อยละ (%)', 'ระดับคุณภาพ']
             ];
-            monthlyStats.forEach(m => {
-                yearlySheetData.push([
-                    m.month, m.count, m.firstTime, m.repeat,
-                    m.count > 0 ? m.avg : '-', m.count > 0 ? `${m.pct.toFixed(1)}%` : '-', m.level.text
+            SURVEY_SECTIONS.forEach((sec, sIdx) => {
+                sec.questions.forEach(q => {
+                    const st = allTimeQStats[q.id];
+                    const avgNum = st.count > 0 ? Number(st.avg.toFixed(2)) : 0;
+                    const pctStr = st.count > 0 ? `${((st.avg / 5) * 100).toFixed(1)}%` : '-';
+                    let level = 'ไม่มีข้อมูล';
+                    if (st.count > 0) {
+                        if (st.avg >= 4.5) level = 'ดีมาก';
+                        else if (st.avg >= 3.5) level = 'ดี';
+                        else if (st.avg >= 2.5) level = 'ปานกลาง';
+                        else level = 'ควรปรับปรุง';
+                    }
+                    allTimeRows.push([
+                        q.id,
+                        `ด้านที่ ${sIdx + 1}: ${sec.title}`,
+                        q.text,
+                        st.counts[5],
+                        st.counts[4],
+                        st.counts[3],
+                        st.counts[2],
+                        st.counts[1],
+                        st.count,
+                        st.count > 0 ? avgNum : '-',
+                        pctStr,
+                        level
+                    ]);
+                });
+            });
+            const wsAllTime = XLSX.utils.aoa_to_sheet(allTimeRows);
+            wsAllTime['!cols'] = wsSummary['!cols'];
+            XLSX.utils.book_append_sheet(wb, wsAllTime, 'สรุปรายข้อรวมทั้งหมด');
+
+            // Sheet 2: Yearly 12-Month Comparison Table
+            const selectedYear = document.getElementById('filter-year')?.value || 'ALL';
+            const yearLabel = selectedYear === 'ALL' ? 'ทุกปี พ.ศ. รวมกัน' : `ประจำปี พ.ศ. ${selectedYear}`;
+            const monthlyStats = computeMonthlyStatsForYear(allResponses, selectedYear);
+            const yearlyRows = [
+                [`สรุปผลการประเมินรายเดือน (${yearLabel})`],
+                ['สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน'],
+                [],
+                ['เดือน', 'จำนวนผู้ตอบ (คน)', 'ติดต่อครั้งแรก (คน)', 'มากกว่า 1 ครั้ง (คน)', 'คะแนนเฉลี่ย', 'ร้อยละ (%)', 'ระดับคุณภาพ']
+            ];
+            monthlyStats.forEach(st => {
+                yearlyRows.push([
+                    st.month,
+                    st.count,
+                    st.firstTime,
+                    st.repeat,
+                    st.hasData ? Number(st.avg.toFixed(2)) : '-',
+                    st.hasData ? `${st.pct.toFixed(1)}%` : '-',
+                    st.level
                 ]);
             });
-            const wsYearly = XLSX.utils.aoa_to_sheet(yearlySheetData);
+            const wsYearly = XLSX.utils.aoa_to_sheet(yearlyRows);
             wsYearly['!cols'] = [
-                { wch: 18 }, { wch: 22 }, { wch: 20 }, { wch: 22 }, { wch: 24 }, { wch: 16 }, { wch: 18 }
+                { wch: 18 },
+                { wch: 18 },
+                { wch: 20 },
+                { wch: 20 },
+                { wch: 16 },
+                { wch: 14 },
+                { wch: 18 }
             ];
+            XLSX.utils.book_append_sheet(wb, wsYearly, 'สรุปรายเดือนประจำปี');
 
-            const feedbackSheetData = [
-                ['ข้อเสนอแนะและรายละเอียดเพิ่มเติมจากผู้รับบริการ'],
-                [`สำนักงานที่ดินกรุงเทพมหานคร สาขาบางเขน (${periodLabel})`],
+            // Sheet 3: Suggestions & "Other (Please specify)" Details
+            const feedbackRows = [
+                ['รายการข้อเสนอแนะและรายละเอียดเพิ่มเติม'],
+                [`ช่วงเวลา: ${periodText}`],
                 [],
-                ['ลำดับ', 'วันที่ติดต่อ', 'เรื่องที่มาติดต่อ', 'ช่องบริการ', 'ประเภทข้อความ', 'รายละเอียด / ข้อเสนอแนะ']
+                ['ลำดับ', 'วันที่ติดต่อ', 'เรื่องที่มาติดต่อ', 'ประเภทข้อความ', 'รายละเอียดข้อความ', 'คะแนนที่ให้ (ถ้ามี)']
             ];
-
             let fbIndex = 1;
-            const otherLabelMap = {
-                5: 'ระบุเพิ่มเติม ข้อ 5 (ด้านกระบวนการฯ)',
-                10: 'ระบุเพิ่มเติม ข้อ 10 (ด้านเจ้าหน้าที่ฯ)',
-                15: 'ระบุเพิ่มเติม ข้อ 15 (ด้านสถานที่ฯ)',
-                18: 'ระบุเพิ่มเติม ข้อ 18 (ด้านอื่น ๆ)'
-            };
-
             responses.forEach(r => {
                 if (r.otherTexts) {
-                    Object.entries(r.otherTexts).forEach(([qId, txt]) => {
-                        if (txt && txt.trim()) {
-                            feedbackSheetData.push([
-                                fbIndex++, r.dateStr || '', r.serviceTopic || '', r.serviceChannel || '-',
-                                otherLabelMap[qId] || `ข้อ ${qId}`, txt.trim()
+                    [5, 10, 15, 18].forEach(qId => {
+                        if (r.otherTexts[qId] && r.otherTexts[qId].trim() !== '') {
+                            feedbackRows.push([
+                                fbIndex++,
+                                r.dateStr || '-',
+                                r.serviceTopic || '-',
+                                `ระบุเพิ่มเติมข้อที่ ${qId}`,
+                                r.otherTexts[qId],
+                                r.scores && r.scores[qId] ? r.scores[qId] : '-'
                             ]);
                         }
                     });
                 }
-                if (r.suggestions && r.suggestions.trim()) {
-                    feedbackSheetData.push([
-                        fbIndex++, r.dateStr || '', r.serviceTopic || '', r.serviceChannel || '-',
-                        'ตอนที่ 3 ข้อเสนอแนะอื่น ๆ', r.suggestions.trim()
+                if (r.suggestions && r.suggestions.trim() !== '') {
+                    feedbackRows.push([
+                        fbIndex++,
+                        r.dateStr || '-',
+                        r.serviceTopic || '-',
+                        'ข้อเสนอแนะอื่น ๆ (ตอนที่ 3)',
+                        r.suggestions,
+                        '-'
                     ]);
                 }
             });
-
-            if (fbIndex === 1) {
-                feedbackSheetData.push(['-', '-', '-', '-', '-', 'ยังไม่มีข้อเสนอแนะหรือข้อความระบุเพิ่มเติมในระบบ']);
-            }
-
-            const wsFeedback = XLSX.utils.aoa_to_sheet(feedbackSheetData);
+            const wsFeedback = XLSX.utils.aoa_to_sheet(feedbackRows);
             wsFeedback['!cols'] = [
-                { wch: 8 }, { wch: 18 }, { wch: 28 }, { wch: 14 }, { wch: 34 }, { wch: 55 }
+                { wch: 8 },
+                { wch: 20 },
+                { wch: 30 },
+                { wch: 28 },
+                { wch: 55 },
+                { wch: 18 }
             ];
-
-            const rawHeaders = [
-                'ลำดับ', 'วันที่ติดต่อ', 'ความถี่ในการมาติดต่อ', 'เรื่องที่มาใช้บริการ', 'ช่องบริการที่',
-                ...Array.from({ length: 18 }, (_, i) => `ข้อที่ ${i + 1}`),
-                'ระบุเพิ่มเติม ข้อ 5', 'ระบุเพิ่มเติม ข้อ 10', 'ระบุเพิ่มเติม ข้อ 15', 'ระบุเพิ่มเติม ข้อ 18', 'ข้อเสนอแนะอื่น ๆ'
-            ];
-
-            const rawRows = responses.map((r, idx) => {
-                const scoreCols = Array.from({ length: 18 }, (_, i) => {
-                    const val = r.scores ? r.scores[i + 1] : '';
-                    return val !== undefined ? val : '';
-                });
-                const oTexts = r.otherTexts || {};
-                return [
-                    idx + 1, r.dateStr || '', r.visitFrequency || '', r.serviceTopic || '', r.serviceChannel || '',
-                    ...scoreCols, oTexts[5] || '', oTexts[10] || '', oTexts[15] || '', oTexts[18] || '', r.suggestions || ''
-                ];
-            });
-
-            const wsRaw = XLSX.utils.aoa_to_sheet([rawHeaders, ...rawRows]);
-            wsRaw['!cols'] = [
-                { wch: 8 }, { wch: 18 }, { wch: 20 }, { wch: 28 }, { wch: 14 },
-                ...Array.from({ length: 18 }, () => ({ wch: 9 })),
-                { wch: 25 }, { wch: 25 }, { wch: 25 }, { wch: 25 }, { wch: 40 }
-            ];
-
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, wsSummary, 'สรุปผลเข้าที่ประชุม');
-            XLSX.utils.book_append_sheet(wb, wsYearly, 'สรุปรายเดือนประจำปี');
             XLSX.utils.book_append_sheet(wb, wsFeedback, 'ข้อเสนอแนะและเพิ่มเติม');
+
+            // Sheet 4: Raw Individual Responses
+            const rawHeaders = [
+                'ลำดับ', 'วันที่ติดต่อ', 'เดือน', 'ปี พ.ศ.', 'ความถี่ในการติดต่อ', 'เรื่องที่มาติดต่อ', 'ช่องบริการที่',
+                'ข้อ 1', 'ข้อ 2', 'ข้อ 3', 'ข้อ 4', 'ข้อ 5', 'ระบุเพิ่มเติมข้อ 5',
+                'ข้อ 6', 'ข้อ 7', 'ข้อ 8', 'ข้อ 9', 'ข้อ 10', 'ระบุเพิ่มเติมข้อ 10',
+                'ข้อ 11', 'ข้อ 12', 'ข้อ 13', 'ข้อ 14', 'ข้อ 15', 'ระบุเพิ่มเติมข้อ 15',
+                'ข้อ 16', 'ข้อ 17', 'ข้อ 18', 'ระบุเพิ่มเติมข้อ 18',
+                'ข้อเสนอแนะอื่น ๆ (ตอนที่ 3)'
+            ];
+            const rawRows = [rawHeaders];
+            responses.forEach((r, idx) => {
+                const s = r.scores || {};
+                const o = r.otherTexts || {};
+                rawRows.push([
+                    idx + 1,
+                    r.dateStr || '',
+                    r.visitMonth || '',
+                    r.visitYear || '',
+                    r.visitFrequency || '',
+                    r.serviceTopic || '',
+                    r.serviceChannel || '',
+                    s[1] || '', s[2] || '', s[3] || '', s[4] || '', s[5] || '', o[5] || '',
+                    s[6] || '', s[7] || '', s[8] || '', s[9] || '', s[10] || '', o[10] || '',
+                    s[11] || '', s[12] || '', s[13] || '', s[14] || '', s[15] || '', o[15] || '',
+                    s[16] || '', s[17] || '', s[18] || '', o[18] || '',
+                    r.suggestions || ''
+                ]);
+            });
+            const wsRaw = XLSX.utils.aoa_to_sheet(rawRows);
             XLSX.utils.book_append_sheet(wb, wsRaw, 'ข้อมูลดิบรายบุคคล');
 
-            const periodSuffix = (selectedMonth !== 'ALL' || selectedYear !== 'ALL')
-                ? `_${selectedMonth !== 'ALL' ? selectedMonth : 'ทั้งปี'}_${selectedYear !== 'ALL' ? selectedYear : 'ทุกปี'}`
-                : `_${new Date().toISOString().slice(0, 10)}`;
-            XLSX.writeFile(wb, `รายงานสรุปผลสำรวจความพึงพอใจ_สนง_ที่ดิน_บางเขน${periodSuffix}.xlsx`);
+            const mVal = document.getElementById('filter-month')?.value || 'ALL';
+            const yVal = document.getElementById('filter-year')?.value || 'ALL';
+            const periodSuffix = (mVal === 'ALL' && yVal === 'ALL')
+                ? '_ทั้งหมด'
+                : `${mVal !== 'ALL' ? '_' + mVal : ''}${yVal !== 'ALL' ? '_' + yVal : ''}`;
+            const filename = `สรุปผลสำรวจความพึงพอใจ_สนง_ที่ดิน_บางเขน${periodSuffix}.xlsx`;
+            XLSX.writeFile(wb, filename);
         }
 
-        // Export UTF-8 CSV file with BOM for spreadsheet compatibility
+        // 9. Export CSV with Thai UTF-8 BOM
         function exportToCSV() {
-            const { filtered: responses, selectedMonth, selectedYear } = getFilteredResponses();
-            if (responses.length === 0) return;
-
+            const responses = getFilteredResponses();
             const headers = [
-                'ลำดับ', 'วันที่ติดต่อ', 'ความถี่ในการมาติดต่อ', 'เรื่องที่มาใช้บริการ', 'ช่องบริการที่',
-                ...Array.from({ length: 18 }, (_, i) => `ข้อที่ ${i + 1}`),
-                'ระบุเพิ่มเติม ข้อ 5', 'ระบุเพิ่มเติม ข้อ 10', 'ระบุเพิ่มเติม ข้อ 15', 'ระบุเพิ่มเติม ข้อ 18', 'ข้อเสนอแนะอื่น ๆ'
+                'ลำดับ', 'วันที่ติดต่อ', 'เดือน', 'ปี พ.ศ.', 'ความถี่ในการติดต่อ', 'เรื่องที่มาติดต่อ', 'ช่องบริการที่',
+                'ข้อ1', 'ข้อ2', 'ข้อ3', 'ข้อ4', 'ข้อ5', 'ระบุข้อ5',
+                'ข้อ6', 'ข้อ7', 'ข้อ8', 'ข้อ9', 'ข้อ10', 'ระบุข้อ10',
+                'ข้อ11', 'ข้อ12', 'ข้อ13', 'ข้อ14', 'ข้อ15', 'ระบุข้อ15',
+                'ข้อ16', 'ข้อ17', 'ข้อ18', 'ระบุข้อ18',
+                'ข้อเสนอแนะเพิ่มเติม'
             ];
 
             const rows = responses.map((r, idx) => {
-                const scoreCols = Array.from({ length: 18 }, (_, i) => {
-                    const val = r.scores ? r.scores[i + 1] : '';
-                    return val !== undefined ? val : '';
-                });
-                const oTexts = r.otherTexts || {};
+                const s = r.scores || {};
+                const o = r.otherTexts || {};
                 return [
-                    idx + 1, r.dateStr || '', r.visitFrequency || '', r.serviceTopic || '', r.serviceChannel || '',
-                    ...scoreCols, oTexts[5] || '', oTexts[10] || '', oTexts[15] || '', oTexts[18] || '', r.suggestions || ''
-                ].map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',');
+                    idx + 1,
+                    `"${(r.dateStr || '').replace(/"/g, '""')}"`,
+                    `"${(r.visitMonth || '').replace(/"/g, '""')}"`,
+                    `"${(r.visitYear || '').replace(/"/g, '""')}"`,
+                    `"${(r.visitFrequency || '').replace(/"/g, '""')}"`,
+                    `"${(r.serviceTopic || '').replace(/"/g, '""')}"`,
+                    `"${(r.serviceChannel || '').replace(/"/g, '""')}"`,
+                    s[1] || '', s[2] || '', s[3] || '', s[4] || '', s[5] || '', `"${(o[5] || '').replace(/"/g, '""')}"`,
+                    s[6] || '', s[7] || '', s[8] || '', s[9] || '', s[10] || '', `"${(o[10] || '').replace(/"/g, '""')}"`,
+                    s[11] || '', s[12] || '', s[13] || '', s[14] || '', s[15] || '', `"${(o[15] || '').replace(/"/g, '""')}"`,
+                    s[16] || '', s[17] || '', s[18] || '', `"${(o[18] || '').replace(/"/g, '""')}"`,
+                    `"${(r.suggestions || '').replace(/"/g, '""')}"`
+                ].join(',');
             });
 
             const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
-
             const link = document.createElement('a');
-            const periodSuffix = (selectedMonth !== 'ALL' || selectedYear !== 'ALL')
-                ? `_${selectedMonth !== 'ALL' ? selectedMonth : 'ทุกเดือน'}_${selectedYear !== 'ALL' ? selectedYear : 'ทุกปี'}`
-                : `_${new Date().toISOString().slice(0, 10)}`;
+            const mVal = document.getElementById('filter-month')?.value || 'ALL';
+            const yVal = document.getElementById('filter-year')?.value || 'ALL';
+            const periodSuffix = (mVal === 'ALL' && yVal === 'ALL')
+                ? '_ทั้งหมด'
+                : `${mVal !== 'ALL' ? '_' + mVal : ''}${yVal !== 'ALL' ? '_' + yVal : ''}`;
             link.setAttribute('href', url);
             link.setAttribute('download', `สรุปผลสำรวจความพึงพอใจ_สนง_ที่ดิน_บางเขน${periodSuffix}.csv`);
             document.body.appendChild(link);
@@ -2234,6 +2492,40 @@
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
         }
+
+        // Expose functions to global window scope for inline HTML event handlers
+        window.switchTab = switchTab;
+        window.requestOfficerAccess = requestOfficerAccess;
+        window.closePasswordModal = closePasswordModal;
+        window.verifyOfficerPassword = verifyOfficerPassword;
+        window.lockOfficerMode = lockOfficerMode;
+        window.toggleThaiCalendar = toggleThaiCalendar;
+        window.closeThaiCalendar = closeThaiCalendar;
+        window.selectTodayInCalendar = selectTodayInCalendar;
+        window.changeCalendarMonth = changeCalendarMonth;
+        window.onCalendarHeaderChange = onCalendarHeaderChange;
+        window.onPickCalendarDay = onPickCalendarDay;
+        window.setTopic = setTopic;
+        window.toggleOtherQuestionRating = toggleOtherQuestionRating;
+        window.hideValidationAlert = hideValidationAlert;
+        window.handleFormSubmit = handleFormSubmit;
+        window.resetForm = resetForm;
+        window.closeModal = closeModal;
+        window.selectCurrentMonthFilter = selectCurrentMonthFilter;
+        window.selectCurrentYearFilter = selectCurrentYearFilter;
+        window.resetPeriodFilter = resetPeriodFilter;
+        window.updateDashboard = updateDashboard;
+        window.printMeetingReport = printMeetingReport;
+        window.exportToExcel = exportToExcel;
+        window.exportToCSV = exportToCSV;
+        window.confirmResetAllData = confirmResetAllData;
+        window.closeResetModal = closeResetModal;
+        window.executeClearAllData = executeClearAllData;
+        window.openQrCodeModal = openQrCodeModal;
+        window.closeQrCodeModal = closeQrCodeModal;
+        window.copySurveyUrl = copySurveyUrl;
+        window.downloadQrPoster = downloadQrPoster;
+        window.manualRefreshCloudData = manualRefreshCloudData;
     </script>
 </body>
 </html>
