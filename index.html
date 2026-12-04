@@ -1139,8 +1139,10 @@
             const monthName = THAI_MONTHS[selectedDate.month - 1];
             const dateStr = `${selectedDate.day} ${monthName} ${selectedDate.yearBE}`;
 
+            const recordId = 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
             const newRecord = {
                 action: 'create',
+                recordId: recordId,
                 timestamp: new Date().toISOString(),
                 createdAtMs: Date.now(),
                 visitDay: selectedDate.day,
@@ -1163,23 +1165,44 @@
             });
 
             try {
-                await fetch(GOOGLE_SCRIPT_URL, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(newRecord)
-                }).catch(() => {});
+                let savedToCloud = false;
+                const flatPayload = {
+                    recordId: newRecord.recordId,
+                    timestamp: newRecord.timestamp,
+                    visitDay: newRecord.visitDay,
+                    visitMonth: newRecord.visitMonth,
+                    visitYear: newRecord.visitYear,
+                    dateStr: newRecord.dateStr,
+                    visitFrequency: newRecord.visitFrequency,
+                    serviceTopic: newRecord.serviceTopic,
+                    serviceChannel: newRecord.serviceChannel,
+                    suggestions: newRecord.suggestions
+                };
+                for (let i = 1; i <= 18; i++) flatPayload[`q_${i}`] = newRecord[`q_${i}`];
+                [5, 10, 15, 18].forEach(id => flatPayload[`other_text_${id}`] = newRecord[`other_text_${id}`]);
 
-                try {
-                    const encodedPayload = encodeURIComponent(JSON.stringify(newRecord));
-                    if (encodedPayload.length < 6500) {
-                        fetchViaJsonp(`${GOOGLE_SCRIPT_URL}?action=create&payload=${encodedPayload}`, 4000).catch(() => {});
-                    }
-                } catch (err) {}
+                const encodedPayload = encodeURIComponent(JSON.stringify(flatPayload));
+                if (encodedPayload.length < 6500) {
+                    try {
+                        const jsonpAck = await fetchViaJsonp(`${GOOGLE_SCRIPT_URL}?action=create&payload=${encodedPayload}`, 8000);
+                        if (jsonpAck && jsonpAck.status === 'ok') {
+                            savedToCloud = true;
+                        }
+                    } catch (err) {}
+                }
+
+                if (!savedToCloud) {
+                    await fetch(GOOGLE_SCRIPT_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(flatPayload)
+                    }).catch(() => {});
+                }
 
                 cloudResponses.push(normalizeRecordFromSheet(newRecord));
                 saveLocalBackup(cloudResponses);
-                setTimeout(() => fetchCloudResponses(false), 1800);
+                setTimeout(() => fetchCloudResponses(false), 1500);
 
                 resetSurveyForm();
                 document.getElementById('thankyou-modal').classList.remove('hidden');
@@ -1235,14 +1258,30 @@
             });
         }
 
+        function updateCloudConnectionBadge(isConnected, count = 0) {
+            const badge = document.getElementById('cloud-status-badge');
+            if (!badge) return;
+            if (isConnected) {
+                badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-dol-50 border border-dol-200 text-xs font-medium text-dol-700 shrink-0 self-start';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>เชื่อมต่อ Google Sheets แล้ว (${count} รายการ)</span>`;
+            } else {
+                badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-300 text-xs font-medium text-amber-800 shrink-0 self-start';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>รอการเชื่อมต่อ Google Sheets (ตรวจสอบสิทธิ์ Web App)</span>`;
+            }
+        }
+
         async function fetchCloudResponses(showSpinner = false) {
             const syncIcon = document.getElementById('sync-icon');
             if (showSpinner && syncIcon) syncIcon.classList.add('fa-spin');
+            let isCloudConnected = false;
 
             try {
                 let resultData = null;
                 try {
-                    const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=read&_t=${Date.now()}`);
+                    const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=read&_t=${Date.now()}`, {
+                        method: 'GET',
+                        redirect: 'follow'
+                    });
                     if (res.ok) {
                         const json = await res.json();
                         if (json && Array.isArray(json.data)) {
@@ -1252,7 +1291,7 @@
                         }
                     }
                 } catch (fetchErr) {
-                    const jsonpRes = await fetchViaJsonp(`${GOOGLE_SCRIPT_URL}?action=read&_t=${Date.now()}`);
+                    const jsonpRes = await fetchViaJsonp(`${GOOGLE_SCRIPT_URL}?action=read&_t=${Date.now()}`, 9000);
                     if (jsonpRes && Array.isArray(jsonpRes.data)) {
                         resultData = jsonpRes.data;
                     } else if (Array.isArray(jsonpRes)) {
@@ -1261,17 +1300,23 @@
                 }
 
                 if (resultData !== null) {
+                    isCloudConnected = true;
                     cloudResponses = resultData.map(normalizeRecordFromSheet);
                     saveLocalBackup(cloudResponses);
                 }
             } catch (e) {
-                // Keep local backup if offline
+                isCloudConnected = false;
             } finally {
                 if (syncIcon) syncIcon.classList.remove('fa-spin');
+                updateCloudConnectionBadge(isCloudConnected, cloudResponses.length);
                 const nowTime = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
                 const syncText = document.getElementById('last-sync-text');
                 if (syncText) {
-                    syncText.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>อัปเดตล่าสุด: ${nowTime} น. (Real-time)</span>`;
+                    if (isCloudConnected) {
+                        syncText.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>เชื่อมต่อ Google Sheets สำเร็จ • อัปเดต ${nowTime} น.</span>`;
+                    } else {
+                        syncText.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>ไม่สามารถดึงข้อมูลจาก Cloud ได้ (แสดงข้อมูลสำรองในเครื่อง) • ${nowTime} น.</span>`;
+                    }
                 }
                 if (isOfficerAuthenticated) {
                     populateYearFilterOptions();
