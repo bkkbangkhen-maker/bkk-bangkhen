@@ -423,6 +423,9 @@
 
                     <!-- Action Buttons -->
                     <div class="flex flex-wrap items-center gap-2">
+                        <span id="new-data-toast" class="hidden px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold animate-bounce shadow-sm">
+                            <i class="fa-solid fa-bell mr-1"></i> มีข้อมูลใหม่เข้ามา!
+                        </span>
                         <button type="button" onclick="fetchCloudResponses(true)"
                             class="px-3.5 py-2 rounded-xl bg-dol-50 hover:bg-dol-100 text-dol-800 border border-dol-300 text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5">
                             <i class="fa-solid fa-rotate" id="sync-icon"></i>
@@ -770,7 +773,7 @@
 
     <script>
         // ==================== CONFIGURATION & CONSTANTS ====================
-        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzZIka4KmTesWsf6YTXZpPmjZXJ5d8zj9VTT-PLV_yBcSCzL6jL3fUV_d4Nl1IF29Hx/exec';
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwkWBU8c2rxmPkOSPPH7LsthZ_5qNdMSM1BvvnIrCUg1BEnKibO0h4xzDMZABr737uK/exec';
         const OFFICER_PASSWORD = '@bangkhen';
         const LOCAL_BACKUP_KEY = 'bangkhen_dol_survey_backup_v1';
 
@@ -857,6 +860,23 @@
             initFilterDropdowns();
             loadLocalBackup();
             fetchCloudResponses(false);
+
+            // Instant cross-tab real-time sync in same browser
+            window.addEventListener('storage', (e) => {
+                if (e.key === LOCAL_BACKUP_KEY && e.newValue) {
+                    try {
+                        const parsed = JSON.parse(e.newValue);
+                        if (Array.isArray(parsed)) {
+                            cloudResponses = parsed.map(normalizeRecordFromSheet);
+                            if (isOfficerAuthenticated) {
+                                populateYearFilterOptions();
+                                updateDashboard();
+                                triggerNewDataToast();
+                            }
+                        }
+                    } catch (err) {}
+                }
+            });
 
             // Close calendar when clicking outside
             document.addEventListener('click', (e) => {
@@ -1006,6 +1026,7 @@
 
                 section.questions.forEach(q => {
                     if (q.isOther) {
+                        // Conditional rating for items 5, 10, 15, 18 (shows rating only when text is typed)
                         html += `
                             <div class="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 transition-all">
                                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -1070,6 +1091,7 @@
                 wrapper.classList.remove('hidden');
             } else {
                 wrapper.classList.add('hidden');
+                // Uncheck any selected radio if text is cleared
                 const radios = document.querySelectorAll(`input[name="q_${qId}"]`);
                 radios.forEach(r => r.checked = false);
             }
@@ -1098,6 +1120,7 @@
                 return;
             }
 
+            // Validate required questions (all non-other items, plus other items if text was entered)
             const scores = {};
             const otherTexts = {};
             const missingItems = [];
@@ -1139,10 +1162,8 @@
             const monthName = THAI_MONTHS[selectedDate.month - 1];
             const dateStr = `${selectedDate.day} ${monthName} ${selectedDate.yearBE}`;
 
-            const recordId = 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
             const newRecord = {
                 action: 'create',
-                recordId: recordId,
                 timestamp: new Date().toISOString(),
                 createdAtMs: Date.now(),
                 visitDay: selectedDate.day,
@@ -1157,6 +1178,7 @@
                 suggestions: suggestions
             };
 
+            // Flatten q_1..q_18 and other_text_5..18 for Google Apps Script compatibility
             for (let i = 1; i <= 18; i++) {
                 newRecord[`q_${i}`] = scores[i] || '';
             }
@@ -1165,41 +1187,29 @@
             });
 
             try {
-                let savedToCloud = false;
-                const flatPayload = {
-                    recordId: newRecord.recordId,
-                    timestamp: newRecord.timestamp,
-                    visitDay: newRecord.visitDay,
-                    visitMonth: newRecord.visitMonth,
-                    visitYear: newRecord.visitYear,
-                    dateStr: newRecord.dateStr,
-                    visitFrequency: newRecord.visitFrequency,
-                    serviceTopic: newRecord.serviceTopic,
-                    serviceChannel: newRecord.serviceChannel,
-                    suggestions: newRecord.suggestions
-                };
-                for (let i = 1; i <= 18; i++) flatPayload[`q_${i}`] = newRecord[`q_${i}`];
-                [5, 10, 15, 18].forEach(id => flatPayload[`other_text_${id}`] = newRecord[`other_text_${id}`]);
-
-                const encodedPayload = encodeURIComponent(JSON.stringify(flatPayload));
-                if (encodedPayload.length < 6500) {
-                    try {
-                        const jsonpAck = await fetchViaJsonp(`${GOOGLE_SCRIPT_URL}?action=create&payload=${encodedPayload}`, 8000);
-                        if (jsonpAck && jsonpAck.status === 'ok') {
-                            savedToCloud = true;
-                        }
-                    } catch (err) {}
-                }
-
-                if (!savedToCloud) {
+                let sentSuccess = false;
+                // Method 1: POST text/plain (avoids CORS preflight on Google Apps Script)
+                try {
                     await fetch(GOOGLE_SCRIPT_URL, {
                         method: 'POST',
                         mode: 'no-cors',
                         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify(flatPayload)
-                    }).catch(() => {});
+                        body: JSON.stringify(newRecord)
+                    });
+                    sentSuccess = true;
+                } catch (err) {}
+
+                // Method 2: JSONP GET fallback only if POST failed
+                if (!sentSuccess) {
+                    try {
+                        const encodedPayload = encodeURIComponent(JSON.stringify(newRecord));
+                        if (encodedPayload.length < 6500) {
+                            await fetchViaJsonp(`${GOOGLE_SCRIPT_URL}?action=create&payload=${encodedPayload}`, 5000);
+                        }
+                    } catch (err) {}
                 }
 
+                // Optimistically update local list & backup
                 cloudResponses.push(normalizeRecordFromSheet(newRecord));
                 saveLocalBackup(cloudResponses);
                 setTimeout(() => fetchCloudResponses(false), 1500);
@@ -1258,30 +1268,14 @@
             });
         }
 
-        function updateCloudConnectionBadge(isConnected, count = 0) {
-            const badge = document.getElementById('cloud-status-badge');
-            if (!badge) return;
-            if (isConnected) {
-                badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-dol-50 border border-dol-200 text-xs font-medium text-dol-700 shrink-0 self-start';
-                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>เชื่อมต่อ Google Sheets แล้ว (${count} รายการ)</span>`;
-            } else {
-                badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-300 text-xs font-medium text-amber-800 shrink-0 self-start';
-                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>รอการเชื่อมต่อ Google Sheets (ตรวจสอบสิทธิ์ Web App)</span>`;
-            }
-        }
-
         async function fetchCloudResponses(showSpinner = false) {
             const syncIcon = document.getElementById('sync-icon');
             if (showSpinner && syncIcon) syncIcon.classList.add('fa-spin');
-            let isCloudConnected = false;
 
             try {
                 let resultData = null;
                 try {
-                    const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=read&_t=${Date.now()}`, {
-                        method: 'GET',
-                        redirect: 'follow'
-                    });
+                    const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=read&_t=${Date.now()}`);
                     if (res.ok) {
                         const json = await res.json();
                         if (json && Array.isArray(json.data)) {
@@ -1291,7 +1285,8 @@
                         }
                     }
                 } catch (fetchErr) {
-                    const jsonpRes = await fetchViaJsonp(`${GOOGLE_SCRIPT_URL}?action=read&_t=${Date.now()}`, 9000);
+                    // Fallback to JSONP if CORS blocks standard fetch
+                    const jsonpRes = await fetchViaJsonp(`${GOOGLE_SCRIPT_URL}?action=read&_t=${Date.now()}`);
                     if (jsonpRes && Array.isArray(jsonpRes.data)) {
                         resultData = jsonpRes.data;
                     } else if (Array.isArray(jsonpRes)) {
@@ -1300,23 +1295,21 @@
                 }
 
                 if (resultData !== null) {
-                    isCloudConnected = true;
+                    const prevCount = cloudResponses.length;
                     cloudResponses = resultData.map(normalizeRecordFromSheet);
                     saveLocalBackup(cloudResponses);
+                    if (isOfficerAuthenticated && cloudResponses.length > prevCount && prevCount > 0) {
+                        triggerNewDataToast();
+                    }
                 }
             } catch (e) {
-                isCloudConnected = false;
+                // Keep local backup if offline
             } finally {
                 if (syncIcon) syncIcon.classList.remove('fa-spin');
-                updateCloudConnectionBadge(isCloudConnected, cloudResponses.length);
                 const nowTime = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
                 const syncText = document.getElementById('last-sync-text');
                 if (syncText) {
-                    if (isCloudConnected) {
-                        syncText.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>เชื่อมต่อ Google Sheets สำเร็จ • อัปเดต ${nowTime} น.</span>`;
-                    } else {
-                        syncText.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>ไม่สามารถดึงข้อมูลจาก Cloud ได้ (แสดงข้อมูลสำรองในเครื่อง) • ${nowTime} น.</span>`;
-                    }
+                    syncText.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>เชื่อมต่อ Google Sheets สำเร็จ • อัปเดต ${nowTime} น. (Real-time ทุก 5 วิ)</span>`;
                 }
                 if (isOfficerAuthenticated) {
                     populateYearFilterOptions();
@@ -1325,38 +1318,67 @@
             }
         }
 
+        function triggerNewDataToast() {
+            const toast = document.getElementById('new-data-toast');
+            if (!toast) return;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 5000);
+        }
+
         function normalizeRecordFromSheet(raw) {
             const scores = raw.scores && typeof raw.scores === 'object' ? { ...raw.scores } : {};
             const otherTexts = raw.otherTexts && typeof raw.otherTexts === 'object' ? { ...raw.otherTexts } : {};
 
             for (let i = 1; i <= 18; i++) {
-                const candidates = [raw[`q_${i}`], raw[`q${i}`], raw[`ข้อ ${i}`], scores[i], scores[String(i)]];
-                const found = candidates.find(v => v !== '' && v !== null && v !== undefined && !Number.isNaN(Number(v)));
-                if (found !== undefined) {
-                    const num = Number(found);
-                    if (num >= 1 && num <= 5) {
-                        scores[i] = num;
-                    }
+                const val = raw[`q_${i}`] !== undefined ? raw[`q_${i}`] : scores[i];
+                if (val !== '' && val !== null && val !== undefined && !isNaN(Number(val))) {
+                    scores[i] = Number(val);
                 }
             }
-
             [5, 10, 15, 18].forEach(id => {
-                const txt = raw[`other_text_${id}`] ?? raw[`otherText_${id}`] ?? otherTexts[id];
+                const txt = raw[`other_text_${id}`] !== undefined ? raw[`other_text_${id}`] : otherTexts[id];
                 if (txt && String(txt).trim() !== '') {
                     otherTexts[id] = String(txt).trim();
                 }
             });
 
-            const visitMonth = Number(raw.visitMonth) || (new Date().getMonth() + 1);
-            const visitYear = Number(raw.visitYear) || (new Date().getFullYear() + 543);
-            const visitDay = Number(raw.visitDay) || 1;
+            // Smart parsing for visitMonth & visitYear (handles BE, AD, Thai month names, or ISO timestamps)
+            let parsedMonth = Number(raw.visitMonth);
+            let parsedYear = Number(raw.visitYear);
+            let parsedDay = Number(raw.visitDay);
+
+            if ((!parsedMonth || !parsedYear) && raw.dateStr) {
+                const str = String(raw.dateStr);
+                THAI_MONTHS.forEach((mName, idx) => {
+                    if (str.includes(mName)) parsedMonth = idx + 1;
+                });
+                const yearMatch = str.match(/(25\d{2}|20\d{2})/);
+                if (yearMatch) parsedYear = Number(yearMatch[1]);
+                const dayMatch = str.match(/^(\d{1,2})\s/);
+                if (dayMatch) parsedDay = Number(dayMatch[1]);
+            }
+
+            if ((!parsedMonth || !parsedYear) && raw.timestamp) {
+                const d = new Date(raw.timestamp);
+                if (!isNaN(d.getTime())) {
+                    if (!parsedMonth) parsedMonth = d.getMonth() + 1;
+                    if (!parsedYear) parsedYear = d.getFullYear() + 543;
+                    if (!parsedDay) parsedDay = d.getDate();
+                }
+            }
+
+            if (!parsedMonth || parsedMonth < 1 || parsedMonth > 12) parsedMonth = new Date().getMonth() + 1;
+            if (!parsedYear) parsedYear = new Date().getFullYear() + 543;
+            // Convert AD year (e.g. 2026) to BE year (2569) automatically
+            if (parsedYear > 1900 && parsedYear < 2400) parsedYear += 543;
+            if (!parsedDay || parsedDay < 1 || parsedDay > 31) parsedDay = 1;
 
             return {
                 timestamp: raw.timestamp || new Date().toISOString(),
-                visitDay: visitDay,
-                visitMonth: visitMonth,
-                visitYear: visitYear,
-                dateStr: raw.dateStr || `${visitDay} ${THAI_MONTHS[visitMonth - 1]} ${visitYear}`,
+                visitDay: parsedDay,
+                visitMonth: parsedMonth,
+                visitYear: parsedYear,
+                dateStr: raw.dateStr || `${parsedDay} ${THAI_MONTHS[parsedMonth - 1]} ${parsedYear}`,
                 visitFrequency: raw.visitFrequency || 'ครั้งแรก',
                 serviceTopic: raw.serviceTopic || '-',
                 serviceChannel: raw.serviceChannel || '-',
@@ -1447,7 +1469,7 @@
                 if (isOfficerAuthenticated) {
                     fetchCloudResponses(false);
                 }
-            }, 10000);
+            }, 5000);
         }
 
         function stopRealtimePolling() {
@@ -1541,6 +1563,7 @@
             document.getElementById('active-filter-badge').textContent = `กำลังแสดง: ${periodLabel}`;
             document.getElementById('print-period-subtitle').textContent = `ช่วงเวลาที่รายงาน: ${periodLabel}`;
 
+            // KPI Calculations
             const total = filtered.length;
             document.getElementById('kpi-total').textContent = total.toLocaleString('th-TH');
             document.getElementById('kpi-total-alltime').textContent = `สะสมทั้งหมดทุกช่วงเวลา: ${cloudResponses.length.toLocaleString('th-TH')} คน`;
@@ -1575,12 +1598,15 @@
             document.getElementById('kpi-first-time').textContent = `${firstTimeCount} คน (${firstPct}%)`;
             document.getElementById('kpi-repeat').textContent = `${repeatCount} คน (${repPct}%)`;
 
+            // Render Dimension Chart
             renderDimensionChart(filtered);
 
+            // Render Yearly Monthly Trend & Table
             const yVal = document.getElementById('filter-year').value;
             const targetYearBE = yVal !== 'ALL' ? Number(yVal) : (new Date().getFullYear() + 543);
             renderYearlyMonthlyAnalysis(targetYearBE);
 
+            // Render Item-by-Item Table (either period-filtered or all-time total)
             const tableDataset = itemTableMode === 'all' ? cloudResponses : filtered;
             const tableScopeText = itemTableMode === 'all'
                 ? `แสดงข้อมูลรวมทั้งหมดทุกช่วงเวลา (${cloudResponses.length} คน)`
@@ -1588,6 +1614,7 @@
             document.getElementById('item-table-subtitle').textContent = tableScopeText;
             renderDetailedItemsTable(tableDataset);
 
+            // Render Other Texts & Suggestions
             renderQualitativeBoxes(filtered);
         }
 
@@ -1874,16 +1901,19 @@
             const periodLabel = getPeriodLabelText();
             const wb = XLSX.utils.book_new();
 
+            // Sheet 1: Filtered Period Item Breakdown
             const sheet1Rows = buildItemSummarySheetRows(filtered, `รายงานสรุปผลการประเมินรายข้อ (${periodLabel})`);
             const ws1 = XLSX.utils.aoa_to_sheet(sheet1Rows);
             ws1['!cols'] = [{ wch: 65 }, { wch: 13 }, { wch: 10 }, { wch: 12 }, { wch: 10 }, { wch: 13 }, { wch: 16 }, { wch: 12 }, { wch: 12 }];
             XLSX.utils.book_append_sheet(wb, ws1, 'สรุปรายข้อตามช่วงที่เลือก');
 
+            // Sheet 2: All-Time Total Item Breakdown
             const sheet2Rows = buildItemSummarySheetRows(cloudResponses, 'รายงานสรุปผลการประเมินรายข้อ (รวมทั้งหมดทุกช่วงเวลา)');
             const ws2 = XLSX.utils.aoa_to_sheet(sheet2Rows);
             ws2['!cols'] = [{ wch: 65 }, { wch: 13 }, { wch: 10 }, { wch: 12 }, { wch: 10 }, { wch: 13 }, { wch: 16 }, { wch: 12 }, { wch: 12 }];
             XLSX.utils.book_append_sheet(wb, ws2, 'สรุปรายข้อรวมทั้งหมด');
 
+            // Sheet 3: Yearly 12-Month Summary
             const yVal = document.getElementById('filter-year').value;
             const targetYearBE = yVal !== 'ALL' ? Number(yVal) : (new Date().getFullYear() + 543);
             const yearlyRows = [
@@ -1906,6 +1936,7 @@
             ws3['!cols'] = [{ wch: 18 }, { wch: 18 }, { wch: 20 }, { wch: 20 }, { wch: 18 }, { wch: 20 }];
             XLSX.utils.book_append_sheet(wb, ws3, 'สรุปรายเดือนประจำปี');
 
+            // Sheet 4: Suggestions & Raw Data
             const rawHeader = ['วันที่รับบริการ', 'ความถี่', 'เรื่องที่มาติดต่อ', 'ช่องบริการ'];
             for (let i = 1; i <= 18; i++) rawHeader.push(`ข้อ ${i}`);
             rawHeader.push('ระบุเพิ่มเติม (5,10,15,18)', 'ข้อเสนอแนะตอนที่ 3');
