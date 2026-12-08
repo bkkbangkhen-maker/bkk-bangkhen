@@ -878,7 +878,7 @@
                 }
             });
 
-            // Close calendar when clicking outside
+            // Close calendar popover when clicking outside
             document.addEventListener('click', (e) => {
                 const popover = document.getElementById('thai-calendar-popover');
                 const trigger = document.getElementById('calendar-trigger-btn');
@@ -890,20 +890,24 @@
             });
         });
 
-        // ==================== INTERACTIVE THAI CALENDAR ====================
+        // ==================== CUSTOM INTERACTIVE THAI CALENDAR ====================
         function initThaiCalendar() {
             const monthSelect = document.getElementById('cal-select-month');
             const yearSelect = document.getElementById('cal-select-year');
-            monthSelect.innerHTML = THAI_MONTHS.map((m, idx) => `<option value="${idx + 1}">${m}</option>`).join('');
-
             const currentBE = new Date().getFullYear() + 543;
+
+            monthSelect.innerHTML = THAI_MONTHS.map((m, idx) =>
+                `<option value="${idx + 1}">${m}</option>`
+            ).join('');
+
             let yearsHtml = '';
-            for (let y = currentBE - 5; y <= currentBE + 2; y++) {
+            for (let y = currentBE - 3; y <= currentBE + 2; y++) {
                 yearsHtml += `<option value="${y}">พ.ศ. ${y}</option>`;
             }
             yearSelect.innerHTML = yearsHtml;
+
             updateSelectedDateDisplay();
-            renderCalendarDays();
+            renderCalendarGrid();
         }
 
         function toggleCalendarPopover() {
@@ -912,7 +916,7 @@
             if (!popover.classList.contains('hidden')) {
                 calViewMonth = selectedDate.month;
                 calViewYearBE = selectedDate.yearBE;
-                renderCalendarDays();
+                renderCalendarGrid();
             }
         }
 
@@ -929,179 +933,168 @@
                 calViewMonth = 12;
                 calViewYearBE--;
             }
-            renderCalendarDays();
+            renderCalendarGrid();
         }
 
         function onCalendarDropdownChange() {
             calViewMonth = parseInt(document.getElementById('cal-select-month').value, 10);
             calViewYearBE = parseInt(document.getElementById('cal-select-year').value, 10);
-            renderCalendarDays();
+            renderCalendarGrid();
         }
 
-        function selectTodayDate() {
-            const today = new Date();
-            selectedDate = {
-                day: today.getDate(),
-                month: today.getMonth() + 1,
-                yearBE: today.getFullYear() + 543
-            };
-            calViewMonth = selectedDate.month;
-            calViewYearBE = selectedDate.yearBE;
-            updateSelectedDateDisplay();
-            renderCalendarDays();
-        }
-
-        function pickCalendarDate(day) {
-            selectedDate = {
-                day: day,
-                month: calViewMonth,
-                yearBE: calViewYearBE
-            };
-            updateSelectedDateDisplay();
-            renderCalendarDays();
-            closeCalendarPopover();
-        }
-
-        function updateSelectedDateDisplay() {
-            const monthName = THAI_MONTHS[selectedDate.month - 1];
-            const shortMonth = THAI_MONTHS_SHORT[selectedDate.month - 1];
-            document.getElementById('selected-thai-date-display').textContent =
-                `วันที่ ${selectedDate.day} เดือน ${monthName} พ.ศ. ${selectedDate.yearBE}`;
-            document.getElementById('cal-badge-day').textContent = selectedDate.day;
-            document.getElementById('cal-badge-month').textContent = shortMonth;
-        }
-
-        function renderCalendarDays() {
+        function renderCalendarGrid() {
             document.getElementById('cal-select-month').value = calViewMonth;
-            document.getElementById('cal-select-year').value = calViewYearBE;
+            const yearSel = document.getElementById('cal-select-year');
+            if (![...yearSel.options].some(o => Number(o.value) === calViewYearBE)) {
+                const opt = document.createElement('option');
+                opt.value = calViewYearBE;
+                opt.textContent = `พ.ศ. ${calViewYearBE}`;
+                yearSel.appendChild(opt);
+            }
+            yearSel.value = calViewYearBE;
 
-            const yearAD = calViewYearBE - 543;
-            const firstDayOfWeek = new Date(yearAD, calViewMonth - 1, 1).getDay();
-            const daysInMonth = new Date(yearAD, calViewMonth, 0).getDate();
+            const grid = document.getElementById('cal-days-grid');
+            const viewYearAD = calViewYearBE - 543;
+            const firstDayOfWeek = new Date(viewYearAD, calViewMonth - 1, 1).getDay();
+            const daysInMonth = new Date(viewYearAD, calViewMonth, 0).getDate();
 
             const today = new Date();
             const todayD = today.getDate();
             const todayM = today.getMonth() + 1;
             const todayYBE = today.getFullYear() + 543;
 
-            const grid = document.getElementById('cal-days-grid');
-            let html = '';
-
+            let cellsHtml = '';
             for (let i = 0; i < firstDayOfWeek; i++) {
-                html += `<div></div>`;
+                cellsHtml += `<div></div>`;
             }
 
             for (let d = 1; d <= daysInMonth; d++) {
                 const isSelected = (d === selectedDate.day && calViewMonth === selectedDate.month && calViewYearBE === selectedDate.yearBE);
                 const isToday = (d === todayD && calViewMonth === todayM && calViewYearBE === todayYBE);
 
-                let btnClass = 'w-9 h-9 mx-auto rounded-xl font-medium transition-all flex items-center justify-center ';
+                let btnClass = 'w-9 h-9 mx-auto rounded-xl flex items-center justify-center font-medium transition-all ';
                 if (isSelected) {
-                    btnClass += 'bg-dol-700 text-white font-bold ring-2 ring-gold-400 shadow-sm';
+                    btnClass += 'bg-dol-700 text-white font-bold ring-2 ring-gold-400 shadow-md scale-105';
                 } else if (isToday) {
-                    btnClass += 'bg-dol-100 text-dol-900 font-bold border border-dol-400 hover:bg-dol-200';
+                    btnClass += 'bg-dol-100 text-dol-800 font-bold border border-dol-400 hover:bg-dol-200';
                 } else {
                     btnClass += 'text-slate-700 hover:bg-dol-50 hover:text-dol-800';
                 }
 
-                html += `<button type="button" onclick="pickCalendarDate(${d})" class="${btnClass}">${d}</button>`;
+                cellsHtml += `
+                    <button type="button" onclick="selectCalendarDate(${d}, ${calViewMonth}, ${calViewYearBE})" class="${btnClass}">
+                        ${d}
+                    </button>
+                `;
             }
-            grid.innerHTML = html;
+            grid.innerHTML = cellsHtml;
         }
 
-        // ==================== RENDER SURVEY FORM QUESTIONS ====================
+        function selectCalendarDate(day, month, yearBE) {
+            selectedDate = { day, month, yearBE };
+            updateSelectedDateDisplay();
+            renderCalendarGrid();
+            closeCalendarPopover();
+        }
+
+        function selectTodayDate() {
+            const t = new Date();
+            selectedDate = {
+                day: t.getDate(),
+                month: t.getMonth() + 1,
+                yearBE: t.getFullYear() + 543
+            };
+            calViewMonth = selectedDate.month;
+            calViewYearBE = selectedDate.yearBE;
+            updateSelectedDateDisplay();
+            renderCalendarGrid();
+        }
+
+        function updateSelectedDateDisplay() {
+            const { day, month, yearBE } = selectedDate;
+            document.getElementById('cal-badge-day').textContent = day;
+            document.getElementById('cal-badge-month').textContent = THAI_MONTHS_SHORT[month - 1];
+            document.getElementById('selected-thai-date-display').textContent =
+                `วันที่ ${day} เดือน ${THAI_MONTHS[month - 1]} พ.ศ. ${yearBE}`;
+        }
+
+        function setTopic(text) {
+            document.getElementById('serviceTopic').value = text;
+        }
+
+        // ==================== RENDER SURVEY QUESTIONS ====================
         function renderSurveyQuestions() {
             const container = document.getElementById('survey-questions-container');
             let html = '';
 
             SURVEY_SECTIONS.forEach(section => {
                 html += `
-                    <div class="p-5 sm:p-6">
-                        <h4 class="font-heading font-bold text-dol-800 text-base mb-4 flex items-center gap-2">
-                            <span class="w-2 h-5 rounded-full bg-dol-600 inline-block"></span>
+                    <div class="bg-dol-50/60 px-5 py-3 border-b border-dol-100">
+                        <h4 class="font-heading font-bold text-dol-800 text-sm sm:text-base flex items-center gap-2">
+                            <i class="fa-solid fa-folder-open text-dol-600"></i>
                             <span>${section.title}</span>
                         </h4>
-                        <div class="space-y-4">
+                    </div>
                 `;
 
                 section.questions.forEach(q => {
-                    if (q.isOther) {
-                        // Conditional rating for items 5, 10, 15, 18 (shows rating only when text is typed)
-                        html += `
-                            <div class="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 transition-all">
-                                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                                    <div class="flex-1">
-                                        <label for="other_text_${q.id}" class="text-sm font-medium text-slate-800 block mb-1.5">${q.text}</label>
-                                        <input type="text" id="other_text_${q.id}" name="other_text_${q.id}"
-                                            oninput="toggleOtherRating(${q.id}, this.value)"
-                                            placeholder="ระบุรายละเอียดเพิ่มเติม (หากระบุ ระบบจะแสดงช่องให้คะแนนความพึงพอใจ)"
-                                            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:border-dol-600 focus:ring-2 focus:ring-dol-200 outline-none">
-                                    </div>
-                                    <div id="rating_wrapper_${q.id}" class="hidden shrink-0 pt-2 md:pt-5">
-                                        ${buildRatingButtonsHtml(q.id)}
-                                    </div>
+                    const isOther = Boolean(q.isOther);
+                    html += `
+                        <div class="p-4 sm:px-6 sm:py-4 hover:bg-slate-50/80 transition-colors">
+                            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+                                <div class="flex-1">
+                                    <p class="text-sm sm:text-base font-medium text-slate-800 leading-relaxed">
+                                        ${q.text} ${!isOther ? '<span class="text-red-500">*</span>' : ''}
+                                    </p>
+                                    ${isOther ? `
+                                        <div class="mt-2 max-w-md">
+                                            <input type="text" id="other_text_${q.id}" name="other_text_${q.id}"
+                                                oninput="handleOtherInput(${q.id}, this.value)"
+                                                placeholder="พิมพ์ระบุรายละเอียดเพิ่มเติม (เมื่อพิมพ์แล้วตัวเลือกระดับคะแนนจะปรากฏขึ้น)..."
+                                                class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:border-dol-600 focus:ring-2 focus:ring-dol-200 outline-none bg-white">
+                                        </div>
+                                    ` : ''}
                                 </div>
-                            </div>
-                        `;
-                    } else {
-                        html += `
-                            <div class="p-4 rounded-xl bg-white hover:bg-dol-50/30 border border-slate-200/80 transition-colors">
-                                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                                    <p class="text-sm font-medium text-slate-800 flex-1 leading-relaxed">${q.text} <span class="text-red-500">*</span></p>
-                                    <div class="shrink-0">
-                                        ${buildRatingButtonsHtml(q.id)}
-                                    </div>
-                                </div>
-                            </div>
-                        `;
-                    }
-                });
 
-                html += `</div></div>`;
+                                <!-- Rating Options (5 to 1) -->
+                                <div id="rating_wrapper_${q.id}" class="${isOther ? 'hidden' : ''} flex items-center gap-2 sm:gap-2.5 shrink-0 pt-1 lg:pt-0">
+                                    ${[5, 4, 3, 2, 1].map(score => `
+                                        <label class="cursor-pointer select-none">
+                                            <input type="radio" name="q_${q.id}" value="${score}" class="sr-only rating-input rating-${score}">
+                                            <div class="rating-label w-11 h-11 sm:w-12 sm:h-12 rounded-xl border-2 border-slate-200 bg-white hover:border-dol-400 flex flex-col items-center justify-center transition-all text-slate-700">
+                                                <span class="font-heading font-bold text-base leading-none">${score}</span>
+                                                <span class="text-[9px] mt-0.5 opacity-80">${getShortScoreLabel(score)}</span>
+                                            </div>
+                                        </label>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
             });
 
             container.innerHTML = html;
         }
 
-        function buildRatingButtonsHtml(qId) {
-            const levels = [
-                { val: 5, label: '5', title: 'พอใจมาก' },
-                { val: 4, label: '4', title: 'พอใจ' },
-                { val: 3, label: '3', title: 'ปานกลาง' },
-                { val: 2, label: '2', title: 'ไม่พอใจ' },
-                { val: 1, label: '1', title: 'ไม่พอใจมาก' }
-            ];
-            return `
-                <div class="flex items-center gap-1.5 sm:gap-2">
-                    ${levels.map(lv => `
-                        <label class="cursor-pointer" title="${lv.title} (${lv.val})">
-                            <input type="radio" name="q_${qId}" value="${lv.val}" class="sr-only rating-input rating-${lv.val}">
-                            <div class="rating-label w-10 h-10 sm:w-11 sm:h-11 rounded-xl border-2 border-slate-300 bg-white hover:border-dol-400 text-slate-700 font-heading font-semibold text-sm flex items-center justify-center transition-all select-none">
-                                ${lv.label}
-                            </div>
-                        </label>
-                    `).join('')}
-                </div>
-            `;
+        function getShortScoreLabel(score) {
+            const labels = { 5: 'มากที่สุด', 4: 'มาก', 3: 'ปานกลาง', 2: 'น้อย', 1: 'น้อยที่สุด' };
+            return labels[score] || '';
         }
 
-        function toggleOtherRating(qId, textValue) {
+        function handleOtherInput(qId, textVal) {
             const wrapper = document.getElementById(`rating_wrapper_${qId}`);
-            if (textValue && textValue.trim().length > 0) {
+            if (!wrapper) return;
+            if (textVal && textVal.trim().length > 0) {
                 wrapper.classList.remove('hidden');
             } else {
                 wrapper.classList.add('hidden');
-                // Uncheck any selected radio if text is cleared
                 const radios = document.querySelectorAll(`input[name="q_${qId}"]`);
                 radios.forEach(r => r.checked = false);
             }
         }
 
-        function setTopic(topicText) {
-            document.getElementById('serviceTopic').value = topicText;
-        }
-
-        // ==================== FORM SUBMISSION TO GOOGLE SHEETS ====================
+        // ==================== FORM SUBMISSION ====================
         async function handleFormSubmit(e) {
             e.preventDefault();
             const errorBox = document.getElementById('form-error-box');
@@ -1113,43 +1106,48 @@
             const serviceChannel = document.getElementById('serviceChannel').value.trim();
             const suggestions = document.getElementById('suggestions').value.trim();
 
-            if (!freqEl || !serviceTopic) {
-                errorText.textContent = 'กรุณาเลือกความถี่ในการมาติดต่อและระบุเรื่องที่มาใช้บริการในตอนที่ 1';
+            if (!freqEl) {
+                errorText.textContent = 'กรุณาเลือกว่าท่านเคยมาติดต่อใช้บริการในสำนักงานที่ดิน (ครั้งแรก หรือ มากกว่า 1 ครั้ง)';
+                errorBox.classList.remove('hidden');
+                errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+            if (!serviceTopic) {
+                errorText.textContent = 'กรุณาระบุเรื่องที่ท่านมาติดต่อใช้บริการ';
                 errorBox.classList.remove('hidden');
                 errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
             }
 
-            // Validate required questions (all non-other items, plus other items if text was entered)
             const scores = {};
             const otherTexts = {};
-            const missingItems = [];
+            const missingQuestions = [];
 
             SURVEY_SECTIONS.forEach(sec => {
                 sec.questions.forEach(q => {
-                    const selectedRadio = document.querySelector(`input[name="q_${q.id}"]:checked`);
+                    const checked = document.querySelector(`input[name="q_${q.id}"]:checked`);
                     if (q.isOther) {
                         const txt = document.getElementById(`other_text_${q.id}`).value.trim();
-                        if (txt.length > 0) {
+                        if (txt) {
                             otherTexts[q.id] = txt;
-                            if (!selectedRadio) {
-                                missingItems.push(`ข้อ ${q.id}`);
+                            if (!checked) {
+                                missingQuestions.push(`ข้อ ${q.id} (กรุณาให้คะแนนความพึงพอใจในหัวข้อที่ท่านระบุเพิ่มเติม)`);
                             } else {
-                                scores[q.id] = parseInt(selectedRadio.value, 10);
+                                scores[q.id] = parseInt(checked.value, 10);
                             }
                         }
                     } else {
-                        if (!selectedRadio) {
-                            missingItems.push(`ข้อ ${q.id}`);
+                        if (!checked) {
+                            missingQuestions.push(`ข้อ ${q.id}`);
                         } else {
-                            scores[q.id] = parseInt(selectedRadio.value, 10);
+                            scores[q.id] = parseInt(checked.value, 10);
                         }
                     }
                 });
             });
 
-            if (missingItems.length > 0) {
-                errorText.textContent = `กรุณาประเมินระดับความพึงพอใจให้ครบถ้วน (ยังไม่ได้เลือก: ${missingItems.join(', ')})`;
+            if (missingQuestions.length > 0) {
+                errorText.textContent = `กรุณาประเมินความพึงพอใจให้ครบถ้วน (ยังไม่ได้เลือกคะแนน: ${missingQuestions.join(', ')})`;
                 errorBox.classList.remove('hidden');
                 errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
@@ -1159,9 +1157,6 @@
             submitBtn.disabled = true;
             submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>กำลังบันทึกข้อมูล...</span>`;
 
-            const monthName = THAI_MONTHS[selectedDate.month - 1];
-            const dateStr = `${selectedDate.day} ${monthName} ${selectedDate.yearBE}`;
-
             const newRecord = {
                 action: 'create',
                 timestamp: new Date().toISOString(),
@@ -1169,50 +1164,44 @@
                 visitDay: selectedDate.day,
                 visitMonth: selectedDate.month,
                 visitYear: selectedDate.yearBE,
-                dateStr: dateStr,
+                dateStr: `${selectedDate.day} ${THAI_MONTHS[selectedDate.month - 1]} ${selectedDate.yearBE}`,
                 visitFrequency: freqEl.value,
                 serviceTopic: serviceTopic,
-                serviceChannel: serviceChannel,
+                serviceChannel: serviceChannel || '-',
                 scores: scores,
                 otherTexts: otherTexts,
                 suggestions: suggestions
             };
 
-            // Flatten q_1..q_18 and other_text_5..18 for Google Apps Script compatibility
-            for (let i = 1; i <= 18; i++) {
-                newRecord[`q_${i}`] = scores[i] || '';
-            }
-            [5, 10, 15, 18].forEach(id => {
-                newRecord[`other_text_${id}`] = otherTexts[id] || '';
-            });
-
             try {
-                let sentSuccess = false;
-                // Method 1: POST text/plain (avoids CORS preflight on Google Apps Script)
+                let savedToCloud = false;
+
+                // Method 1 (Primary & Most Reliable across iOS/Android/GitHub Pages): JSONP GET request
                 try {
-                    await fetch(GOOGLE_SCRIPT_URL, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify(newRecord)
-                    });
-                    sentSuccess = true;
+                    const encodedPayload = encodeURIComponent(JSON.stringify(newRecord));
+                    const jsonpResp = await fetchViaJsonp(`${GOOGLE_SCRIPT_URL}?action=create&payload=${encodedPayload}`, 10000);
+                    if (jsonpResp && jsonpResp.status === 'success') {
+                        savedToCloud = true;
+                    }
                 } catch (err) {}
 
-                // Method 2: JSONP GET fallback only if POST failed
-                if (!sentSuccess) {
+                // Method 2 (Fallback if payload is very long or JSONP timed out): POST text/plain
+                if (!savedToCloud) {
                     try {
-                        const encodedPayload = encodeURIComponent(JSON.stringify(newRecord));
-                        if (encodedPayload.length < 6500) {
-                            await fetchViaJsonp(`${GOOGLE_SCRIPT_URL}?action=create&payload=${encodedPayload}`, 5000);
-                        }
+                        await fetch(GOOGLE_SCRIPT_URL, {
+                            method: 'POST',
+                            mode: 'no-cors',
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify(newRecord)
+                        });
+                        savedToCloud = true;
                     } catch (err) {}
                 }
 
-                // Optimistically update local list & backup
+                // Update local cache and immediately sync from Google Sheets
                 cloudResponses.push(normalizeRecordFromSheet(newRecord));
                 saveLocalBackup(cloudResponses);
-                setTimeout(() => fetchCloudResponses(false), 1500);
+                setTimeout(() => fetchCloudResponses(false), 1200);
 
                 resetSurveyForm();
                 document.getElementById('thankyou-modal').classList.remove('hidden');
