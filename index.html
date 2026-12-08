@@ -773,7 +773,7 @@
 
     <script>
         // ==================== CONFIGURATION & CONSTANTS ====================
-        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwkWBU8c2rxmPkOSPPH7LsthZ_5qNdMSM1BvvnIrCUg1BEnKibO0h4xzDMZABr737uK/exec';
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbySpCgPsTDFpO8PmEW4QZX_ksLLhQjQYXs4nw7l7lnkKfotQYFLT015_cw4AQ8ZH_l0MA/exec';
         const OFFICER_PASSWORD = '@bangkhen';
         const LOCAL_BACKUP_KEY = 'bangkhen_dol_survey_backup_v1';
 
@@ -1163,6 +1163,7 @@
                 createdAtMs: Date.now(),
                 visitDay: selectedDate.day,
                 visitMonth: selectedDate.month,
+                visitMonthName: THAI_MONTHS[selectedDate.month - 1],
                 visitYear: selectedDate.yearBE,
                 dateStr: `${selectedDate.day} ${THAI_MONTHS[selectedDate.month - 1]} ${selectedDate.yearBE}`,
                 visitFrequency: freqEl.value,
@@ -1173,26 +1174,68 @@
                 suggestions: suggestions
             };
 
+            // Flatten parameters so ANY Google Apps Script (whether reading e.parameter.q_1 or e.parameter.payload or postData) works
+            const flatParams = new URLSearchParams();
+            flatParams.append('action', 'create');
+            flatParams.append('timestamp', newRecord.timestamp);
+            flatParams.append('createdAtMs', String(newRecord.createdAtMs));
+            flatParams.append('visitDay', String(newRecord.visitDay));
+            flatParams.append('visitMonth', String(newRecord.visitMonth));
+            flatParams.append('visitMonthName', newRecord.visitMonthName);
+            flatParams.append('visitYear', String(newRecord.visitYear));
+            flatParams.append('dateStr', newRecord.dateStr);
+            flatParams.append('visitFrequency', newRecord.visitFrequency);
+            flatParams.append('serviceTopic', newRecord.serviceTopic);
+            flatParams.append('serviceChannel', newRecord.serviceChannel);
+            for (let i = 1; i <= 18; i++) {
+                flatParams.append(`q_${i}`, scores[i] !== undefined ? String(scores[i]) : '');
+            }
+            [5, 10, 15, 18].forEach(id => {
+                flatParams.append(`other_text_${id}`, otherTexts[id] || '');
+            });
+            flatParams.append('suggestions', newRecord.suggestions);
+            flatParams.append('payload', JSON.stringify(newRecord));
+
             try {
                 let savedToCloud = false;
 
-                // Method 1 (Primary & Most Reliable across iOS/Android/GitHub Pages): JSONP GET request
+                // Flatten scores and otherTexts into top-level fields so any Apps Script schema reads them directly
+                const flatParams = new URLSearchParams();
+                flatParams.append('action', 'create');
+                flatParams.append('timestamp', newRecord.timestamp);
+                flatParams.append('createdAtMs', String(newRecord.createdAtMs));
+                flatParams.append('visitDay', String(newRecord.visitDay));
+                flatParams.append('visitMonth', String(newRecord.visitMonth));
+                flatParams.append('visitYear', String(newRecord.visitYear));
+                flatParams.append('dateStr', newRecord.dateStr);
+                flatParams.append('visitFrequency', newRecord.visitFrequency);
+                flatParams.append('serviceTopic', newRecord.serviceTopic);
+                flatParams.append('serviceChannel', newRecord.serviceChannel);
+                for (let i = 1; i <= 18; i++) {
+                    if (scores[i] !== undefined) flatParams.append(`q_${i}`, String(scores[i]));
+                }
+                [5, 10, 15, 18].forEach(id => {
+                    if (otherTexts[id]) flatParams.append(`other_text_${id}`, otherTexts[id]);
+                });
+                flatParams.append('suggestions', newRecord.suggestions);
+                flatParams.append('payload', JSON.stringify(newRecord));
+
+                // Method 1 (Primary): JSONP GET with both flat parameters and JSON payload
                 try {
-                    const encodedPayload = encodeURIComponent(JSON.stringify(newRecord));
-                    const jsonpResp = await fetchViaJsonp(`${GOOGLE_SCRIPT_URL}?action=create&payload=${encodedPayload}`, 10000);
+                    const jsonpResp = await fetchViaJsonp(`${GOOGLE_SCRIPT_URL}?${flatParams.toString()}`, 10000);
                     if (jsonpResp && jsonpResp.status === 'success') {
                         savedToCloud = true;
                     }
                 } catch (err) {}
 
-                // Method 2 (Fallback if payload is very long or JSONP timed out): POST text/plain
+                // Method 2 (Fallback): POST application/x-www-form-urlencoded + JSON
                 if (!savedToCloud) {
                     try {
                         await fetch(GOOGLE_SCRIPT_URL, {
                             method: 'POST',
                             mode: 'no-cors',
-                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                            body: JSON.stringify(newRecord)
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                            body: flatParams.toString()
                         });
                         savedToCloud = true;
                     } catch (err) {}
@@ -1201,7 +1244,7 @@
                 // Update local cache and immediately sync from Google Sheets
                 cloudResponses.push(normalizeRecordFromSheet(newRecord));
                 saveLocalBackup(cloudResponses);
-                setTimeout(() => fetchCloudResponses(false), 1200);
+                setTimeout(() => fetchCloudResponses(false), 1500);
 
                 resetSurveyForm();
                 document.getElementById('thankyou-modal').classList.remove('hidden');
@@ -1318,8 +1361,14 @@
             const scores = raw.scores && typeof raw.scores === 'object' ? { ...raw.scores } : {};
             const otherTexts = raw.otherTexts && typeof raw.otherTexts === 'object' ? { ...raw.otherTexts } : {};
 
+            // Map score columns (supports q_1..q_18 or Thai headers starting with "1.".."18.")
+            const rawKeys = Object.keys(raw);
             for (let i = 1; i <= 18; i++) {
-                const val = raw[`q_${i}`] !== undefined ? raw[`q_${i}`] : scores[i];
+                let val = raw[`q_${i}`] !== undefined ? raw[`q_${i}`] : scores[i];
+                if (val === undefined || val === '') {
+                    const matchingKey = rawKeys.find(k => k.trim().startsWith(`${i}.`) || k.trim() === `ข้อ ${i}` || k.trim() === `ข้อ${i}`);
+                    if (matchingKey) val = raw[matchingKey];
+                }
                 if (val !== '' && val !== null && val !== undefined && !isNaN(Number(val))) {
                     scores[i] = Number(val);
                 }
@@ -1331,24 +1380,57 @@
                 }
             });
 
-            // Smart parsing for visitMonth & visitYear (handles BE, AD, Thai month names, or ISO timestamps)
-            let parsedMonth = Number(raw.visitMonth);
-            let parsedYear = Number(raw.visitYear);
-            let parsedDay = Number(raw.visitDay);
+            // Smart parsing for visitMonth & visitYear across any Thai/English column names
+            let parsedMonth = Number(raw.visitMonth || raw['เดือน'] || raw['month'] || 0);
+            let parsedYear = Number(raw.visitYear || raw['ปี'] || raw['พ.ศ.'] || raw['year'] || 0);
+            let parsedDay = Number(raw.visitDay || raw['วันที่'] || raw['day'] || 0);
 
-            if ((!parsedMonth || !parsedYear) && raw.dateStr) {
-                const str = String(raw.dateStr);
+            // Check Thai month name if visitMonth was stored as text (e.g. "กุมภาพันธ์")
+            const monthTextCandidate = String(raw.visitMonth || raw['เดือน'] || '');
+            if (!parsedMonth && monthTextCandidate) {
                 THAI_MONTHS.forEach((mName, idx) => {
-                    if (str.includes(mName)) parsedMonth = idx + 1;
+                    if (monthTextCandidate.includes(mName)) parsedMonth = idx + 1;
                 });
-                const yearMatch = str.match(/(25\d{2}|20\d{2})/);
-                if (yearMatch) parsedYear = Number(yearMatch[1]);
-                const dayMatch = str.match(/^(\d{1,2})\s/);
-                if (dayMatch) parsedDay = Number(dayMatch[1]);
             }
 
-            if ((!parsedMonth || !parsedYear) && raw.timestamp) {
-                const d = new Date(raw.timestamp);
+            // Collect all possible date strings from the row
+            const dateCandidate = String(
+                raw.dateStr || raw['วันที่มารับบริการ'] || raw['วันที่รับบริการ'] || raw['วันที่'] || ''
+            ).trim();
+
+            if ((!parsedMonth || !parsedYear) && dateCandidate) {
+                // 1) Check Thai month name (e.g., "15 กุมภาพันธ์ 2569")
+                THAI_MONTHS.forEach((mName, idx) => {
+                    if (dateCandidate.includes(mName)) parsedMonth = idx + 1;
+                });
+                const yearMatch = dateCandidate.match(/(25\d{2}|20\d{2})/);
+                if (yearMatch) parsedYear = Number(yearMatch[1]);
+                const dayMatch = dateCandidate.match(/^(\d{1,2})[\s\/\-]/);
+                if (dayMatch) parsedDay = Number(dayMatch[1]);
+
+                // 2) Check DD/MM/YYYY or YYYY-MM-DD format
+                if (!parsedMonth) {
+                    const slashParts = dateCandidate.split(/[\/\-]/);
+                    if (slashParts.length >= 3) {
+                        if (slashParts[0].length === 4) {
+                            // YYYY-MM-DD
+                            parsedYear = Number(slashParts[0]);
+                            parsedMonth = Number(slashParts[1]);
+                            parsedDay = Number(slashParts[2]);
+                        } else {
+                            // DD/MM/YYYY
+                            parsedDay = Number(slashParts[0]);
+                            parsedMonth = Number(slashParts[1]);
+                            parsedYear = Number(slashParts[2]);
+                        }
+                    }
+                }
+            }
+
+            // Fallback to timestamp only if no date/month was found at all
+            const tsCandidate = raw.timestamp || raw['ประทับเวลา'] || raw['Timestamp'];
+            if ((!parsedMonth || !parsedYear) && tsCandidate) {
+                const d = new Date(tsCandidate);
                 if (!isNaN(d.getTime())) {
                     if (!parsedMonth) parsedMonth = d.getMonth() + 1;
                     if (!parsedYear) parsedYear = d.getFullYear() + 543;
@@ -1358,22 +1440,21 @@
 
             if (!parsedMonth || parsedMonth < 1 || parsedMonth > 12) parsedMonth = new Date().getMonth() + 1;
             if (!parsedYear) parsedYear = new Date().getFullYear() + 543;
-            // Convert AD year (e.g. 2026) to BE year (2569) automatically
             if (parsedYear > 1900 && parsedYear < 2400) parsedYear += 543;
             if (!parsedDay || parsedDay < 1 || parsedDay > 31) parsedDay = 1;
 
             return {
-                timestamp: raw.timestamp || new Date().toISOString(),
+                timestamp: tsCandidate || new Date().toISOString(),
                 visitDay: parsedDay,
                 visitMonth: parsedMonth,
                 visitYear: parsedYear,
-                dateStr: raw.dateStr || `${parsedDay} ${THAI_MONTHS[parsedMonth - 1]} ${parsedYear}`,
-                visitFrequency: raw.visitFrequency || 'ครั้งแรก',
-                serviceTopic: raw.serviceTopic || '-',
-                serviceChannel: raw.serviceChannel || '-',
+                dateStr: dateCandidate || `${parsedDay} ${THAI_MONTHS[parsedMonth - 1]} ${parsedYear}`,
+                visitFrequency: raw.visitFrequency || raw['ความถี่'] || raw['1. ท่านเคยมาติดต่อใช้บริการในสำนักงานที่ดิน'] || 'ครั้งแรก',
+                serviceTopic: raw.serviceTopic || raw['เรื่องที่มาติดต่อ'] || raw['2. ท่านมาใช้บริการของสำนักงานที่ดินในเรื่อง'] || '-',
+                serviceChannel: raw.serviceChannel || raw['ช่องบริการ'] || '-',
                 scores: scores,
                 otherTexts: otherTexts,
-                suggestions: raw.suggestions ? String(raw.suggestions).trim() : ''
+                suggestions: (raw.suggestions || raw['ข้อเสนอแนะ'] || '') ? String(raw.suggestions || raw['ข้อเสนอแนะ']).trim() : ''
             };
         }
 
